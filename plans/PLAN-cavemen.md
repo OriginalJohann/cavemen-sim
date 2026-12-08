@@ -1,3 +1,8 @@
+---
+type: plan
+updated: 2026-10-15
+---
+
 # Umsetzungsplan: Höhlenmenschen-KI-Simulation
 
 Statuslegende: [ ] offen | [/] in Arbeit | [x] fertig
@@ -339,3 +344,54 @@ Ist-Analyse: Die Welt-Generierung war bereits seed-basiert (`World(cfg, seed=...
 - [x] P16.5 Verifikation: 5 neue Unit-Tests (`Phase16SeedingTests`: Seed-Zeile + TAB-Reihenfolge, Ziffern-Cap/Backspace, Confirm-Parsing mit Fallback auf None, identische Simulation bei gleichem Seed für Tiles/Beeren/Stamm/Tiere inkl. Gegenprüfung mit anderem Seed, Menü-Anzeige des gespeicherten Seeds); bestehende Phase-15-Layout-/Navigationstests an die neue Zeilenanordnung angepasst (Start-Zeile jetzt `count + 2`). Suite **61/61 grün** via `nix run .#default -- -m unittest discover -s tests` (Python 3.12.7, pygame 2.6.0). Live-Check: zwei Headless-Läufe mit gleichem Seed byte-identisch, Lauf ohne Seed weicht ab. Doku README.md + STRUCTURE.md aktualisiert (Feature-Liste, CLI-Tabelle `--seed N`, Test-Zähler, Setup-/Headless-Beschreibungen).
 
 **Status Phase 16:** Abgeschlossen am 15.10.2026 – P16.1–P16.5 umgesetzt und verifiziert (Suite 61/61 grün, Live-Reproduzierbarkeit nachgewiesen); wartet auf Nutzer-Bestätigung zum Commit.
+
+## 17. Phase 17 – Food Storage & Inventar je Caveman (INSTRUCTIONS.md §2 "Storage", angefordert am 15.10.2026)
+Anforderung: *Cavemen store leftover food in the cave; every food source generates an additional amount of food according to how dangerous it is to collect; limited inventory per caveman; deposit into the cave's infinite shared storage for everyone to consume; cavemen can also eat from their inventory and give food to others directly.*
+
+Ist-Analyse: Aktuell wird jede Nahrungsaktion sofort in Sättigung umgewandelt (`hunger_bonus` in `_step_agent`) – es existiert weder eine speicherbare Menge, kein persönliches Inventar noch ein gemeinsamer Höhlen-Speicher. Aktionswortschatz `{move, hunt, gather, fish, rest}` (LLM-Grammatik `llm/client.py`, deterministische Fallback-Regeln `llm/fallback.py`). HUD zeigt nur Vitals; Save-Format v1 kennt keine Storage-Keys → Legacy-Kompatibilität nötig.
+
+### 17a. Design (empfohlen – Verwertungsmodell vom Nutzer am 15.10.2026 bestätigt)
+**Einheitenmodell:** atomare Ganze "Food Units". Gesammelte Nahrung geht **erst in das persönliche Inventar**; Sättigung entsteht **nur durch die explizite `eat`-Aktion** (Voll-Inventar-Modell, Nutzerentscheidung 1/3). Jede erfolgreiche Nahrungsaktion erzeugt dabei `units_by_source` Einheiten – skaliert nach Sammelgefahr: Beeren=1 (niedrig), flaches Sammeln=1 (niedrig), Fischen=2 (mittel), Jagd=3 (hoch). Die bisherige **Sofort-Sättigung (`hunger_bonus`) wird dadurch ersetzt**, nicht ergänzt → netto weniger Sättigung pro Takt; Gegensteuerung über die Config-Knobs `units_by_source` / `eat_restore_per_unit` (siehe P17.7 Balance-Check), keine Codeänderungen nötig.
+
+**Konfiguration** – neuer Block `agents.storage` in config.yaml + Spiegel-Defaults in config.py (englische Kommentare, Erklärung Danger→Units):
+```yaml
+agents:
+  storage:                        # leftover-food storage & per-caveman inventory
+    inventory_cap_units: 12       # max storable units carried by one caveman
+    eat_restore_per_unit: 8.0     # satiety restored by eating one stored unit
+    give_radius_tiles: 4          # direct giving within this Manhattan distance
+    deposit_inside_cave: true     # depositing only works while standing in the cave
+    units_by_source:              # storable units per successful action, scaled by danger
+      berry: 1                    # low collection danger
+      flat_gather: 1              # low collection danger
+      fish: 2                     # medium collection danger
+      hunt: 3                     # high collection danger (any wounded/killed prey)
+```
+
+**Neue Aktionen** (in `ACTIONS` von llm/client.py + Verb-Handling in `_step_agent`):
+- `eat`: 1 Einheit aus dem persönlichen Inventar ⇒ Hunger += eat_restore_per_unit. Bei leerem Inventar UND Caveman auf Höhlen-Tile: 1 Einheit aus dem geteilten `world.cave_storage` (shared, "for everyone"). Außerhalb der Höhle mit leeren Händen: no-op.
+- `deposit`: nur auf Höhlen-Tiles: gesamtes persönliches Inventar → `world.cave_storage`; gedrosselter Story-Eintrag ("stored N food in the cave").
+- `give`: 1 Einheit an den **nächstgelegenen** lebenden Caveman innerhalb give_radius (Gleichstand ⇒ hungerndster; Empfänger muss Inventarplatz haben); kein berechtigter Empfänger ⇒ no-op; kurze Story-Einträge bei beiden.
+
+**Weitere Regeln:**
+- Überlauf über das Inventar-Cap: wird nur in der Höhle automatisch deponiert, sonst verloren (deterministisch, dokumentiert).
+- Tod: Inventar eines verstorbenen Cavemen geht verloren (keine Vererbung in die Höhle – bewusst simpel).
+- Serialisierung: `inventory_units` (Agent) + `cave_storage` (World); Save-Version 1 → 2; Legacy-Saves ⇒ Default 0 via `.get()`, kein Migrations-Skript nötig.
+
+### 17b. Subtasks
+- [ ] P17.0 Offene Designentscheidungen mit dem Nutzer finalisieren (siehe 17c)
+- [ ] P17.1 State & Config: `agents/agent.py` (`inventory_units` inkl. to_dict/from_dict), `world/generation.py` (`cave_storage`, Version-Bump, Legacy-Default), config.yaml + Defaults in config.py (`agents.storage`)
+- [ ] P17.2 Regelengine `simulation/rules.py`: Unit-Erzeugung je Source beim erfolgreichen gather/hunt/fish im `_step_agent`; **bisherige Sofort-Sättigung (`hunger_bonus`) wird entfernt** (ersetzt durch das Inventar-Modell), Bewegungs-/Stamina-Kosten bleiben unverändert; Verb-Handling `eat`/`deposit`/`give` inkl. Radius-/Höhlen-Checks, Cap und gedrosselten Story-Einträgen; neue Deltas in STAMINA_DELTA/HUNGER_DELTA (eat = Sättigungsgewinn, keine Ausdauer-Kosten)
+- [ ] P17.3 `llm/fallback.py`: deterministische Prioritäten (Offline-Modus muss mit der neuen Nahrung ebenfalls überleben) – in Höhle + volles Inventar ⇒ deposit; Hunger < 100 und (inv > 0 oder (in Höhle & store > 0)) ⇒ eat; sehr hungriger Nachbar im Radius (Hunger < 25) + eigenes inv ≥ Cap/2 ⇒ give; sonst Nachschub: bestehende Suchlogik für Beeren/Fischen/Jagen wird wiederverwendet, der Trigger wechselt aber von Hunger-Schwelle auf Inventarfüllstand (Nachschub solange inv < cap), Priorität Beeren → Fischen → Jagen wie bisher dokumentiert; betroffene Fallback-Tests anpassen
+- [ ] P17.4 `llm/client.py`: ACTIONS um `eat`/`deposit`/`give` erweitern, SYSTEM_PROMPT beschreibt Storage-/Inventarregeln, decide_action-Kontextzeile erhält "Inventory X/cap, cave store Z, inside cave: yes/no"; optional `prompts.adapt_prompt`-Extra "Cave store N" nur bei Cavemännern in der Höhle (100-Zeichen-Cap beachten)
+- [ ] P17.5 `gui/hud.py`: Weltinfo-Block erhält neue Zeile "Cave food: N"; Agenten-Zeilen bekommen "(food n)" an die Namenszeile angehängt – **keine Geometrieänderung**, Phase-15-Layout bleibt stabil, nur String-Tests
+- [ ] P17.6 Headless-Observierbarkeit `simulation/game_loop.py`: periodische Snapshot-Zeilen um Höhlenspeicher + gesamt Inventar erweitern; CLI/`--debug-llm` unverändert
+- [ ] P17.7 Tests & Verifikation: neue Unit-Tests (Yields pro Gefahrenstufe, Cap-/Überlauf mit und ohne Höhle, deposit-Höhlen-Gate, eat aus Inventar vs. gemeinsamem Store außerhalb der Höhle, give-Zielwahl/Cap/no-op inkl. Story-Einträge, Save-Roundtrip v2 inkl. Legacy-Default); komplette Suite grün via `nix run .#default -- -m unittest discover -s tests`; Headless-A/B-Läufe (gleicher Seed): Determinismus & Crashfreiheit **plus** Balance-Vergleich alt vs. neue Nahrungslogik (Hunger-/Sterbestatistik; bei deutlich mehr Verhungern `units_by_source`/`eat_restore_per_unit` nachjustieren – nur Config, kein Code); GUI-Smoke-Frame (SDL_VIDEODRIVER=dummy)
+- [ ] P17.8 Doku: STRUCTURE.md (agents/rules/config/Serialisierung + Phase-17-Zeile), README.md Feature-Liste, Status in diesem Plan aktualisieren; Commit erst nach Nutzer-Bestätigung
+
+### 17c. Designentscheidungen (Punkt 1 entschieden; Punkte 2–3 offen mit oben genanntem Default)
+1. **Verwertungsmodell – entschieden am 15.10.2026: Voll-Inventar-Modell** (Nahrung geht erst in das persönliche Inventar, Sättigung nur durch explizites `eat`; die bisherige Sofort-Sättigung wird ersetzt; Details Design-Abschnitt 17a).
+2. **Yield pro Tierart** (z.B. Wolf 2 / Bär 4 / Mammut 6) statt generischem `hunt: 3`? Default: generisch; optional als Tabelle in config.yaml.
+3. **Fallback-`give`:** Schwellen wie oben (Nachbar-Hunger < 25, eigenes Inventar ≥ Cap/2)?
+
+Optionale Erweiterungen (bewusst NICHT in dieser Phase): Konversations-Hints zum Höhlenspeicher, Speicher-Anzeige im Pause-Menü, pro-Tier-Yield-Tabelle.

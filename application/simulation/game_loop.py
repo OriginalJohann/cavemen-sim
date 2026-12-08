@@ -136,6 +136,9 @@ class Simulation:
             "weather": world.weather["state"],
             "alive_agents": len(alive),
             "animals": sum(1 for a in world.animals if a.alive),
+            # Phase 17: food storage state - shared cave reserve plus what the tribe carries
+            "carried_food": sum(a.inventory_units for a in alive),
+            "cave_storage": int(world.cave_storage),
         }
 
     def run_headless(self, n_ticks: int) -> list:

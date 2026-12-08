@@ -53,6 +53,7 @@ def draw_world_info_block(screen, world, x: int, y: int, font) -> int:
         f"Animals: {animals}",
         f"Fish: {fish}",
         f"Berries: {berries}",
+        f"Cave food: {world.cave_storage}",   # Phase 17: shared cave store units (tribe reserve)
     )
     y += 8
     for row in rows:
@@ -88,7 +89,8 @@ def _draw_agent_entries(screen, world, selected_uid, font, rect: pygame.Rect, y:
         if not agent.alive:
             continue
         age_years = int(agent.age_years(world.cfg))
-        line = font.render(f"{agent.name} (age {age_years})", True, (235, 230, 215))
+        # Phase 17: carried food units on the name row; getattr keeps plain test fixtures safe
+        line = font.render(f"{agent.name} (age {age_years}, food {getattr(agent, 'inventory_units', 0)})", True, (235, 230, 215))
         screen.blit(line, (rect.x + 8, y))
         if agent.uid == selected_uid:
             hi = pygame.Rect(rect.x, y - 2, rect.w, line.get_height() + 4)

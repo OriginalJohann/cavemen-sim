@@ -12,10 +12,10 @@ worlds:
   max_worlds: 3   # at most three worlds can be stored
   gather:                      # berry bushes (food without hunting)
     berry_count: 14            # number of berry bushes per world
-    max_amount: 6              # berries per bush (max. harvestable amount)
-    regrow_ticks: 48           # every N ticks each bush grows by +1 up to its cap
-    gather_yield_hunger: 8.0   # satiety gained from one harvested berry
-    flat_gather_bonus: 2.0     # smaller fallback bonus on grass/forest without berries
+    max_amount: 8              # berries per bush (max. harvestable amount)
+    regrow_ticks: 12           # every N ticks each bush grows by +1 up to its cap (half-day cycle keeps supply sustainable)
+    gather_yield_hunger: 8.0   # legacy since Phase 17 – superseded by agents.storage (food now goes into the inventory)
+    flat_gather_bonus: 2.0     # legacy since Phase 17 – superseded by agents.storage
   size:
     tiles_w: 48
     tiles_h: 36
@@ -49,8 +49,19 @@ agents:
     food_hint_chance: 0.35    # probability that one speech becomes a food-source hint
   fishing:                   # fishing as an extra food source at water tiles
     chance_per_try: 0.6       # probability of a successful catch per attempt
-    hunger_restore: 8.0       # satiety gained by one successful catch
+    hunger_restore: 8.0       # legacy since Phase 17 – superseded by agents.storage (fish go into the inventory)
     cooldown_ticks: 12        # min ticks between two attempts (per agent)
+  storage:                        # Phase 17: leftover-food storage & per-caveman inventory
+    inventory_cap_units: 12       # max storable food units carried by one caveman
+    eat_restore_per_unit: 8.0     # satiety restored by eating one stored unit
+    give_radius_tiles: 4          # direct giving within this Manhattan distance
+    deposit_inside_cave: true     # depositing only works while standing in the cave
+    berry_search_radius_tiles: 16 # fallback only chases bushes within this radius (avoids starving cross-map runs)
+    units_by_source:              # storable units per successful action, scaled by collection danger
+      berry: 3                    # low collection danger, frequent small harvests
+      flat_gather: 1              # low collection danger
+      fish: 2                     # medium collection danger
+      hunt: 3                     # high collection danger (per hit on a nearby animal)
 llm:
   base_url: "http://127.0.0.1:123"   # IP:Port; llm/client.py ergänzt bei LM-Studio-Typen automatisch "/v1" + /chat/completions
   api_key: ""   # empty -> no auth header sent
@@ -59,7 +70,7 @@ llm:
   max_retries: 2
   decisions_per_tick: 1   # at most this many LLM network calls per tick (prevents request backlog, keeps the main loop responsive)
   max_tokens: 300
-  decision_cooldown_ticks: 6      # an agent asks the LLM only every N ticks
+  decision_cooldown_ticks: 2      # an agent asks its LLM only every N ticks (online cost still capped by decisions_per_tick)
 weather:
   states:
     cold:     { weight: 3, stamina_drain: 1.5, hunger_gain: 1.2 }

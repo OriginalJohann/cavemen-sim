@@ -128,7 +128,8 @@ class CoreTests(unittest.TestCase):
         sim = Simulation.new_world(self.cfg, slot=0, name="t3", llm_enabled=False)
         for agent in list(sim.world.agents)[:3]:
             act = fallback_action(agent, sim.world)
-            self.assertIn(act["action"], ("move", "hunt", "gather", "rest", "fish"))
+            # Phase 17: storage verbs (eat/deposit/give) are now part of the action grammar
+            self.assertIn(act["action"], ("move", "hunt", "gather", "rest", "fish", "eat", "deposit", "give"))
             self.assertTrue(-1 <= act["dx"] <= 1 and -1 <= act["dy"] <= 1)
 
     # ---- reproduction rules ----------------------------------------------------
@@ -169,7 +170,7 @@ class CoreTests(unittest.TestCase):
         from application.simulation.rules import HUNGER_DELTA
         world = World(self.cfg, seed=3)
         pos = sorted(world.berry_tiles)[0]
-        yield_hunger = float(self.cfg.get("worlds.gather.gather_yield_hunger", 8.0))
+        berry_units = int(self.cfg.get("agents.storage.units_by_source.berry", 1))
         agent = Agent(9, "Tester", "m", pos[0], pos[1])
         agent.hunger = 70.0
         agent.planned_action = {"action": "gather", "dx": 0, "dy": 0}   # explicit gather intent
@@ -178,7 +179,9 @@ class CoreTests(unittest.TestCase):
         eff = {"stamina_drain": 1.0, "hunger_gain": 1.0}   # neutral weather
         _step_agent(agent, world, eff)
         self.assertEqual(world.berry_tiles[pos], before - 1)     # one berry consumed
-        expected_hunger = 70.0 + HUNGER_DELTA.get("gather", -0.5) + yield_hunger
+        # Phase 17: gathering no longer restores satiety directly; it fills the inventory
+        self.assertEqual(agent.inventory_units, berry_units)
+        expected_hunger = 70.0 + HUNGER_DELTA.get("gather", -0.5)   # only the plain delta applies
         self.assertAlmostEqual(agent.hunger, expected_hunger, places=3)
         self.assertTrue(any("gathered berries" in t for _, t in agent.story))
 
@@ -459,7 +462,7 @@ class FishingTests(unittest.TestCase):
         self.assertEqual(act["action"], "fish")
         self.assertEqual((act["dx"], act["dy"]), (0, 0))
 
-    def test_fishing_restores_hunger_and_has_cooldown(self):
+    def test_fishing_fills_inventory_and_has_cooldown(self):
         from application.simulation.rules import HUNGER_DELTA, _step_agent
         world = World(self.cfg, seed=3)   # same probe-verified shore tile as above
         agent = Agent(92, "Tackle", "m", 37, 32)
@@ -469,14 +472,64 @@ class FishingTests(unittest.TestCase):
         agent.planned_action = {"action": "fish", "dx": 0, "dy": 0}
         # Forced catch: the roll is seeded below the configured 60% success chance.
         world.rng.random = lambda: 0.5
+        fish_units = int(self.cfg.get("agents.storage.units_by_source.fish", 2))
         _step_agent(agent, world, eff)
-        expected = (50.0 + HUNGER_DELTA["fish"]
-                    + float(self.cfg.get("agents.fishing.hunger_restore", 8.0)))
-        self.assertAlmostEqual(agent.hunger, expected, places=3)
+        # Phase 17: a catch stores storable units; satiety only comes from "eat" afterwards
+        self.assertEqual(agent.inventory_units, fish_units)
+        expected_hunger = 50.0 + HUNGER_DELTA["fish"]   # no direct restore anymore
+        self.assertAlmostEqual(agent.hunger, expected_hunger, places=3)
         # Cooldown: an immediate second attempt cannot fish again in the same tick.
-        before = agent.hunger
+        before_inv, before_hun = agent.inventory_units, agent.hunger
         _step_agent(agent, world, eff)
-        self.assertAlmostEqual(agent.hunger, before + HUNGER_DELTA["fish"], places=3)
+        self.assertEqual(agent.inventory_units, before_inv)   # nothing new stored
+        self.assertAlmostEqual(agent.hunger, before_hun + HUNGER_DELTA["fish"], places=3)
+
+    def test_eating_restores_satiety_from_inventory_then_shared_store(self):
+        from application.simulation.rules import _step_agent
+        world = World(self.cfg, seed=4)
+        cx, cy = world.cave_center
+        agent = Agent(97, "Munch", "m", cx, cy)      # standing inside the cave
+        unit_restore = float(self.cfg.get("agents.storage.eat_restore_per_unit", 8.0))
+        agent.hunger = 20.0
+        agent.inventory_units = 2
+        world.agents.append(agent)
+        eff = {"stamina_drain": 1.0, "hunger_gain": 1.0}
+        # First bite comes from the personal inventory ...
+        agent.planned_action = {"action": "eat", "dx": 0, "dy": 0}
+        _step_agent(agent, world, eff)
+        self.assertEqual(agent.inventory_units, 1)
+        self.assertAlmostEqual(agent.hunger, min(100.0, 20.0 + unit_restore), places=3)
+        # ... and once it is empty the cave store supplies the next bite while inside.
+        world.cave_storage = 3
+        agent.inventory_units = 0               # personal inventory drained -> cave store serves
+        hun_before = agent.hunger
+        agent.planned_action = {"action": "eat", "dx": 0, "dy": 0}
+        _step_agent(agent, world, eff)
+        self.assertEqual(world.cave_storage, 2)
+        self.assertAlmostEqual(agent.hunger, min(100.0, hun_before + unit_restore), places=3)
+
+    def test_deposit_and_give_move_units_between_agents(self):
+        from application.simulation.rules import _step_agent
+        world = World(self.cfg, seed=5)
+        cx, cy = world.cave_center
+        donor = Agent(98, "Dona", "m", cx, cy)
+        recipient = Agent(99, "Rex", "f", min(cx + 2, world.w - 1), max(cy - 1, 0))
+        cap = int(self.cfg.get("agents.storage.inventory_cap_units", 12))
+        donor.inventory_units = 3
+        world.agents.extend([donor, recipient])
+        eff = {"stamina_drain": 1.0, "hunger_gain": 1.0}
+        # deposit: the whole inventory joins the shared store while inside the cave
+        donor.planned_action = {"action": "deposit", "dx": 0, "dy": 0}
+        _step_agent(donor, world, eff)
+        self.assertEqual(donor.inventory_units, 0)
+        self.assertEqual(world.cave_storage, 3)
+        # give: exactly one unit moves to the nearest eligible neighbour
+        donor.inventory_units = cap - 1      # plenty of food carried
+        recipient.hunger = 10.0              # starving -> highest priority target
+        donor.planned_action = {"action": "give", "dx": 0, "dy": 0}
+        _step_agent(donor, world, eff)
+        self.assertEqual(donor.inventory_units, cap - 2)
+        self.assertEqual(recipient.inventory_units, 1)
 
 class ConfigEditorAndPersistenceTests(unittest.TestCase):
     """Menu-overlay settings editor plus the in-place YAML persistence function."""
@@ -797,8 +850,8 @@ class Phase15GuiFixesTests(unittest.TestCase):
         # P15.2: the redundant "Prompt:" section is gone, the life story is kept
         self.assertNotIn("Prompt:", font.texts)
         self.assertIn("Life story:", font.texts)
-        self.assertIn("Alpha (age 30)", font.texts)
-        self.assertIn("Beta (age 30)", font.texts)
+        self.assertIn("Alpha (age 30, food 0)", font.texts)   # name row incl. Phase 17 carried-food count
+        self.assertIn("Beta (age 30, food 0)", font.texts)
         labels = [t for t in font.texts if t in ("HP", "STA", "HUNGER")]
         self.assertEqual(labels, ["HP", "STA", "HUNGER", "HP", "STA", "HUNGER"])   # exact own line per row
 

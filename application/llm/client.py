@@ -9,12 +9,16 @@ import json
 import re
 import urllib.request
 
-ACTIONS = {"move", "hunt", "gather", "rest", "fish"}
+from ..world.generation import CAVE
+
+ACTIONS = {"move", "hunt", "gather", "rest", "fish", "eat", "deposit", "give"}   # Phase 17 adds the storage verbs
 SYSTEM_PROMPT = (
     'You steer one caveman in a top-down survival simulation. '
-    'Reply with STRICT JSON only: {"action": "move|hunt|gather|rest|fish", '
-    '"dx": -1/0/1, "dy": -1/0/1}. Fish at the lake shore when hungry; hunt and gather nearby. '
-    "rest to recover stamina." )
+    'Reply with STRICT JSON only: {"action": "move|hunt|gather|rest|fish|eat|deposit|give", '
+    '"dx": -1/0/1, "dy": -1/0/1}. Food you gather/hunt/fish goes into your inventory; '
+    'satiety comes only from eating: use "eat" to consume one stored unit. Inside the cave you can '
+    '"deposit" your whole inventory into the shared store (and eat from it) or "give" one unit to a nearby caveman. '
+    "rest to recover stamina.")
 
 
 def _valid_action(parsed) -> dict | None:
@@ -31,7 +35,7 @@ def _valid_action(parsed) -> dict | None:
         dx, dy = 0, 0
     if not (-1 <= dx <= 1 and -1 <= dy <= 1):
         return None
-    if action == "rest":
+    if action in ("rest", "eat", "deposit", "give"):   # stationary verbs never move (Phase 17)
         dx = dy = 0
     return {"action": str(action), "dx": dx, "dy": dy}
 
@@ -107,9 +111,13 @@ class LLMClient:
         """Ask the LLM for the agent's next action; returns dict or None."""
         cfg = self.cfg
         age_years = int(agent.age_years(cfg))
+        # Phase 17: the model sees its food inventory and the cave store so it can eat/deposit
+        cap = max(1, int(cfg.get("agents.storage.inventory_cap_units", 12)))
+        in_cave = world.tile(agent.x, agent.y) == CAVE
         state = (f"{agent.prompt} | HP {round(agent.hp)}, Stamina {round(agent.stamina)}, "
                  f"Hunger {round(agent.hunger)}%, day {world.day_number()}, "
-                 f"weather {world.weather['state']}")
+                 f"weather {world.weather['state']} | Food inventory {agent.inventory_units}/{cap}, "
+                 f"cave store {int(world.cave_storage)} units (in the cave: {'yes' if in_cave else 'no'})")
         user = (
             "Decide this caveman's action now.\n"
             f"State: {state}\n"

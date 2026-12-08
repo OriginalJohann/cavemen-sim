@@ -82,6 +82,8 @@ class World:
         self.rng = random.Random(self.seed)
         self.tick = 0
         self.weather = {"state": "mild", "left": 0}  # driven by rules each tick
+        # Shared infinite cave food store (Phase 17): one pool for the whole tribe.
+        self.cave_storage = 0
         self.tiles, self.cave_center = generate_tiles(self.w, self.h, self.rng)
         # Berry bushes (foraging without hunting): deterministic per seed; only the
         # *amounts* are mutable state and get serialized together with the world.
@@ -115,7 +117,7 @@ class World:
     def to_dict(self) -> dict:
         """Full serializable snapshot for the world save files (slot max. 3)."""
         return {
-            "version": 1,
+            "version": 2,   # Phase 17: storage state serialized (legacy v1 saves default to zero)
             "name": self.name,
             "seed": self.seed,
             "w": self.w,
@@ -126,6 +128,7 @@ class World:
             "tiles": [list(row) for row in self.tiles],
             "berries": [[int(x), int(y), int(amount)]
                         for (x, y), amount in sorted(self.berry_tiles.items()) if amount > 0],
+            "cave_storage": int(self.cave_storage),
             "agents": [a.to_dict() for a in self.agents],
             "animals": [an.to_dict() for an in self.animals],
         }
@@ -140,6 +143,8 @@ class World:
         world.w, world.h = int(data["w"]), int(data["h"])
         world.rng = random.Random(world.seed)  # continue reproducible RNG stream
         world.tick = int(data.get("tick", 0))
+        # legacy v1 saves predate Phase 17 storage -> empty shared store by default
+        world.cave_storage = int(data.get("cave_storage", 0))
         world.weather = dict(data.get("weather", {"state": "mild", "left": 0}))
         world.cave_center = tuple(data["cave_center"])
         world.tiles = [list(row) for row in data["tiles"]]

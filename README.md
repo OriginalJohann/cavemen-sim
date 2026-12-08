@@ -1,4 +1,12 @@
+---
+type: note
+updated: 2026-10-15
+tags: [pygame, python]
+---
+
 # Cavemen – Ice-Age Tribe Simulation
+
+Part of the **flosDevBox** hub repo: [github.com/OriginalJohann/flosDevBox](https://github.com/OriginalJohann/flosDevBox)
 
 Eine taktweise, deterministische Survival-Simulation eines Höhlenmenschen-Stamms im
 Eiszeitalter. Die Welt wird prozedural erzeugt (See, Wald, Hügel, Höhle), die Agents

@@ -22,6 +22,7 @@
 * **Tickraten:** Die Tickrate der Simulation soll konfigurierbar sein so, dass Nutzer mit leistungsstärkeren Systemen eine schnellere Simulation erhalten können.
 * **Observierbarkeit:** Die Anwendung soll per Kommandozeilenargument in einem Modus gestartet werden können, der die Kommunikation mit dem LLM-Endpoint im Terminal darstellen kann.
 * **Seeding:** Um leichter zu testen soll es möglich sein, beim Erstellen einer Welt einen Seed einzugeben, um die Generierung konsistent zu gestalten.
+* **Storage:** The cavemen should get the ability to store left over food inside of their cave. Every foodsource should generate an additional amount of food according to how dangerous it is to collect. This food can be kept in a limited inventory per caveman and can be deposited inside of the cave's infinity storage for everyone to consume. Cavemen can also eat from their inventory and give food to others directly.
 
 ## 3. Agenten-Management & Attribute
 

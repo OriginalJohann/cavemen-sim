@@ -54,8 +54,17 @@ DEFAULTS = {
         },
         "fishing": {           # extra food source: fishing at lake shores
             "chance_per_try": 0.6,    # probability of a successful catch per try
-            "hunger_restore": 8.0,    # satiety restored by one successful catch
+            "hunger_restore": 8.0,    # legacy since Phase 17 – superseded by agents.storage
             "cooldown_ticks": 12,     # min ticks between attempts (per agent)
+        },
+        "storage": {           # Phase 17: leftover-food storage & per-caveman inventory
+            "inventory_cap_units": 12,    # max storable food units carried by one caveman
+            "eat_restore_per_unit": 8.0,  # satiety restored by eating one stored unit
+            "give_radius_tiles": 4,       # direct giving within this Manhattan distance
+            "deposit_inside_cave": True,  # depositing only works while standing in the cave
+            # storable units per successful action, scaled by collection danger:
+            # safe sources yield little, dangerous ones (hunting) yield a lot.
+            "units_by_source": {"berry": 1, "flat_gather": 1, "fish": 2, "hunt": 3},
         },
     },
     "llm": {
