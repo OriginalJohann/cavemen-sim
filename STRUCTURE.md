@@ -1,141 +1,142 @@
-# Cavemen – Projektstruktur
+# Cavemen – Project Structure
 
-Höhlenmenschen-KI-Simulation: taktweise deterministische Survival-Simulation
-mit LLM-gesteuerten Agenten (OpenAI-kompatible API), prozeduraler Welt und
-Pygame-GUI im Top-Down-Pixelart-Stil. Läuft ohne LLM komplett im Fallback.
+Ice-age tribe AI simulation: tick-based deterministic survival simulation with
+LLM-driven agents (OpenAI-compatible API), procedural world, and Pygame GUI in
+top-down pixel-art style. Runs fully without an LLM via the fallback.
 
-## Architektur-Prinzip
-Deterministische Simulationslogik ist strikt von der asynchronen LLM-Kommunikation
-getrennt: `simulation/` kennt nur die Schnittstelle „LLM liefert eine validierte
-Action oder None“. Jede Fehlersituation (Timeout, ungültige Antwort, Offline)
-fällt auf `llm/fallback.py` zurück – die Simulation crashet nie und blockt nie
-(LLMClient trägt einen Offline-Latch nach dem ersten kompletten Timeout).
+## Architecture Principle
+The deterministic simulation logic is strictly separated from the asynchronous
+LLM communication: `simulation/` only knows the interface "the LLM delivers a
+validated Action or None". Every error situation (timeout, invalid answer,
+offline) falls back to `llm/fallback.py` — the simulation never crashes and
+never blocks (the LLMClient carries an offline latch after the first complete
+timeout).
 
-## Verzeichnisübersicht
+## Directory Overview
 ```
 cavemen/
-├── AGENTS.md              # Agent-Workflow-Regeln (vor jeder Aufgabe lesen)
-├── INSTRUCTIONS.md        # Produktanforderungen (user-authored)
-├── STRUCTURE.md           # Diese Datei
-├── README.md              # Projektübersicht + Setup
-├── config.yaml            # Laufzeit-Config; jede Key hat Default in application/config.py
-├── flake.nix              # Nix-Flake: Python+SDL-Umgebung (dev/test)
-├── shell.nix              # Nix-Dev-Shell (Non-Flake-Fallback)
-├── vscode_shell.nix       # VSCode-Dev-Shell
-├── install.sh             # prüft → richtet ein → startet (robust, nicht interaktiv)
-├── plans/                 # Plan-Dateien, eine pro Task (snake_case + Zeitstempel, AGENTS-Regel)
-├── tests/                 # Test-Suite: python -m unittest discover -s tests
+├── AGENTS.md              # Agent workflow rules (read before any task)
+├── INSTRUCTIONS.md        # Product requirements (user-authored)
+├── STRUCTURE.md           # This file
+├── README.md              # Project overview + setup
+├── config.yaml            # Runtime config; every key has a default in application/config.py
+├── flake.nix              # Nix flake: Python+SDL environment (dev/test)
+├── shell.nix              # Nix dev shell (non-flake fallback)
+├── vscode_shell.nix       # VSCode dev shell
+├── install.sh             # checks → sets up → starts (robust, non-interactive)
+├── plans/                 # Plan files, one per task (snake_case + timestamp, AGENTS rule)
+├── tests/                 # Test suite: python -m unittest discover -s tests
 │   ├── __init__.py
-│   └── test_core.py       # alle Tests (Umfang s. Abschnitt „Tests & Entwicklung“)
+│   └── test_core.py       # all tests (scope see "Tests & Development" section)
 └── application/
-    ├── __init__.py        # Paketmarker
-    ├── __main__.py        # Einstieg: CLI (GUI-Default, --headless N, --no-llm, --debug-llm, --seed)
-    ├── config.py          # Config-Klasse: config.yaml + Defaults; update_config_values()
-    │                      # (Details s. Abschnitt „Konfiguration“)
+    ├── __init__.py        # Package marker
+    ├── __main__.py        # Entry point: CLI (GUI default, --headless N, --no-llm, --debug-llm, --seed)
+    ├── config.py          # Config class: config.yaml + defaults; update_config_values()
+    │                      # (details see "Configuration" section)
     ├── simulation/
-    │   ├── game_loop.py   # Simulation: Welt-Erzeugung, Stamms-Init (LLM-Charaktere),
-    │                      # tick()-Lauf, headless-Runner, Snapshots
-    │   ├── rules.py       # Deterministische Tick-Regeln: Vitals, Bewegung, Jagd/Treffer,
-    │                      # Wetter, Alterung, Tod/Nachwuchs, Tier-Bestockung, Fishing,
-    │                      # LLM-Pacing (decisions_per_tick) – Details s. Abschnitt „Konfiguration“
-    │   └── conversations.py  # Agenten-Konversation (Sprechblasen): deterministische Dialog-Pools
-                              # via seeded world-rng, optional LLM-Zeilen, Food-Hints –
-                              # Details s. Abschnitt „Konfiguration“
+    │   ├── game_loop.py   # Simulation: world creation, tribe init (LLM characters),
+    │                      # tick() run, headless runner, snapshots
+    │   ├── rules.py       # Deterministic tick rules: vitals, movement, hunt/hit,
+    │                      # weather, aging, death/reproduction, animal stocking, fishing,
+    │                      # LLM pacing (decisions_per_tick) – details see "Configuration" section
+    │   └── conversations.py  # Agent conversation (speech bubbles): deterministic dialog pools
+                              # via seeded world-rng, optional LLM lines, food hints –
+                              # details see "Configuration" section
     ├── world/
-    │   ├── generation.py  # Prozedurale Welt (Seed): Tiles, Höhle, Wald/Wasser/Hügel
-    │   │                  # + World-Serialisierung (to_dict/from_dict)
-    │   └── save_load.py   # JSON-Saves in ~/cavemen_welten/ (config: worlds.save_dir),
-    │                      # max. 3 Slots, Überschreiben nur mit force=True
+    │   ├── generation.py  # Procedural world (seed): tiles, cave, forest/water/hills
+    │   │                  # + world serialization (to_dict/from_dict)
+    │   └── save_load.py   # JSON saves in ~/cavemen_welten/ (config: worlds.save_dir),
+    │                      # max. 3 slots, overwrite only with force=True
     ├── agents/
-    │   ├── agent.py       # Agent-Datenobjekt: Vitals, Alter, Story-Log, age_years(),
-    │   │                  # prompt-Warteschlange
-    │   └── prompts.py     # Init-Prompt (hart < 100 Zeichen) + laufzeit-adaptive Prompts
-    │                      # (ebenfalls längenbegrenzt)
+    │   ├── agent.py       # Agent data object: vitals, age, story log, age_years(),
+    │   │                  # prompt queue
+    │   └── prompts.py     # Init prompt (hard < 100 chars) + runtime-adaptive prompts
+    │                      # (also length-limited)
     ├── animals/
-    │   ├── animals.py     # Prozedurale Tiere/Saurier (Mammut, Höhlenbär, Wolf, Triceratops,
-    │   │                  # Fisch): Wanderung/Flucht/Gegnerangriffe; Fisch driftet im See
-    │   └── weather.py     # Wetter- und Tageszyklus mit Effektfaktoren
+    │   ├── animals.py     # Procedural animals/dinosaurs (mammoth, cave bear, wolf, triceratops,
+    │   │                  # fish): migration/flee/enemy attacks; fish drift in the lake
+    │   └── weather.py     # Weather and day cycle with effect factors
     ├── llm/
-    │   ├── client.py      # OpenAI-kompatibler /chat/completions-Client (urllib),
-    │   │                  # Timeout/Retry, JSON-Validierung der Actions, Offline-Latch,
-    │   │                  # _last_raw_text für [LLM-Debug]-Output
-    │   └── fallback.py    # Deterministische Agenten-Entscheidung ohne LLM: Ruhe bei
-                            # Erschöpfung+Satt, Jagd in Radius, Fisch am Seeufer,
-                            # sonst Weg zur Nahrungs-/Sicherheitsquelle
+    │   ├── client.py      # OpenAI-compatible /chat/completions client (urllib),
+    │   │                  # timeout/retry, JSON validation of actions, offline latch,
+    │   │                  # _last_raw_text for [LLM-Debug] output
+    │   └── fallback.py    # Deterministic agent decision without LLM: rest when
+                            # exhausted+sated, hunt in radius, fish at the lakeshore,
+                            # otherwise path to food/safety source
     └── gui/
-        ├── app.py         # App-Loop: Zustände Menü → Setup (nur neue/überschriebene Welt)
-        │                  # → Sim; Takt-Pacing, Autosave alle N Ticks + F5-Manuallsave
-        ├── setup.py       # Manuelle Stamms-Erstellung (WorldSetup): 4-Spalten-Formular
-        │                  # Name/Geschlecht/Alter/Prompt + Seed-, Anzahl- und Start-Zeile;
-        │                  # Seed-Zeile editierbar (Ziffern, max. 10 Stellen, leer = frischer
-        │                  # Zufallsseed) für reproducible Weltgenerierung; _confirm() liefert
-        │                  # seed (int|None); Mausrad-Scroll + Auto-Scroll des aktiven Felds
-        ├── prompt_editor.py  # Modaler Laufzeit-Prompt-Editor (über das Pause-Menü): pausiert
-                          # die Sim; zweistufig – Stufe 1 scrollbare Namensliste (Pfeile/Maus),
-                          # ENTER/Klick öffnet Stufe 2: großes Eingabefeld für genau einen
-                          # Agenten mit vertikalem Scroll (Mausrad/PAGEUP-PAGEDOWN/Pfeile,
-                          # geclampt); live-Schreibzugriff auf agent.prompt mit clip()-Hardcap;
-                          # ESC-Hierarchie: Editor -> Namensliste, Liste -> vollständig schließen
-        ├── pause_menu.py  # ESC-Pause-Menü während der Simulation (Taste ESC; Sim pausiert):
-                          # Weiter / Welt speichern & Hauptmenü / modaler Prompt-Editor öffnen
-        ├── config_editor.py  # Modales globales Settings-Menü (Hauptmenü → „Edit settings“):
-                          # 15 editierbare Werte (inkl. llm.decisions_per_tick) mit Typ-/Bereichs-/
-                          # URL-Validierung, ENTER=In-Place-Save via update_config_values(),
-                          # ESC=abbrechen
-        ├── menu.py        # Menü Welt-Auswahl (neue/laden/überschreiben; ENTER=bestätigen)
-        ├── renderer.py    # Top-Down-Pixelart-Rendering: Tiles inkl. Beeren-Punkte, Tiere,
-        │                  # Agenten, Sprechblasen über sprechenden Agenten, Kamera-Follow;
-        │                  # Welt-Viewport-Versatz via offset_x (linke Sidebar)
-        └── hud.py         # Fixed linke Sidebar (Weltinfos zeilenweise + Agentenliste);
-                          # eigene Zeile pro HP/STA/HUNGER-Balken (vitals_bar_geometry(),
-                          # Balken hinter dem breitesten Label), Rendering geclampt am
-                          # unteren Sidebar-Rand; Prompt-Anzeige entfernt (läuft über
-                          # Pause-Menü -> Prompt-Editor)
+        ├── app.py         # App loop: states Menu → Setup (new/overwritten world only)
+        │                  # → Sim; tick pacing, autosave every N ticks + F5 manual save
+        ├── setup.py       # Manual tribe creation (WorldSetup): 4-column form
+        │                  # name/gender/age/prompt + seed, count, and start row;
+        │                  # seed row editable (digits, max. 10 places, empty = fresh
+        │                  # random seed) for reproducible world generation; _confirm() yields
+        │                  # seed (int|None); mouse-wheel scroll + auto-scroll of the active field
+        ├── prompt_editor.py  # Modal runtime prompt editor (via the pause menu): pauses
+                          # the sim; two-stage – stage 1 scrollable name list (arrows/mouse),
+                          # ENTER/click opens stage 2: large input field for exactly one
+                          # agent with vertical scroll (mouse wheel/PAGEUP-PAGEDOWN/arrows,
+                          # clamped); live write access to agent.prompt with clip() hard cap;
+                          # ESC hierarchy: editor -> name list, list -> close completely
+        ├── pause_menu.py  # ESC pause menu during simulation (key ESC; sim paused):
+                          # Resume / Save world & main menu / open modal prompt editor
+        ├── config_editor.py  # Modal global settings menu (main menu → "Edit settings"):
+                          # 15 editable values (incl. llm.decisions_per_tick) with type/range/
+                          # URL validation, ENTER=save in place via update_config_values(),
+                          # ESC=abort
+        ├── menu.py        # World selection menu (new/load/overwrite; ENTER=confirm)
+        ├── renderer.py    # Top-down pixel-art rendering: tiles incl. berry points, animals,
+        │                  # agents, speech bubbles over speaking agents, camera follow;
+        │                  # world viewport offset via offset_x (left sidebar)
+        └── hud.py         # Fixed left sidebar (world info lines + agent list);
+                          # own line per HP/STA/HUNGER bar (vitals_bar_geometry(),
+                          # bar behind the widest label), rendering clamped at the
+                          # bottom sidebar edge; prompt display removed (reached via
+                          # pause menu -> prompt editor)
 ```
 
-## Laufzeit-Pfade
-1. **GUI**: `python -m application` → `gui/app.py run(cfg)`: Menü (Slot 1–3:
-   neue Welt / laden / explizit überschreiben; ENTER=Start, ESC=Beenden); für
-   neue/überschriebene Welten dazwischen den Setup-Bildschirm (`gui/setup.py`:
-   Name/Geschlecht/Alter/Prompt je Agent + Seed-Zeile vorausgefüllt (leer = frischer Zufallsseed), ENTER startet die Sim; Phase 15: Zeilenliste scrollt per Mausrad, Auto-Scroll des aktiven Felds bei Navigation),
-   dann Sim-Schleife mit Takt-Pacing, Autosave alle N Ticks + F5-Manuallsave; ESC öffnet in der Simulation ein Pause-Menü
-   (`gui/pause_menu.py`; Sim pausiert): Weiter / Welt speichern & Hauptmenü / modaler Prompt-Editor (`gui/prompt_editor.py`) für Live-Prompt-Edition;
-   Hauptmenü → „Edit settings" öffnet das globale Settings-Menü (`gui/config_editor.py`),
-   ENTER speichert In-Place in config.yaml (Kommentare bleiben erhalten), ESC bricht ab;
-   Renderer (Kamera folgt dem Stamm) inkl. Sprechblasen über sprechenden Agenten
-   (`simulation/conversations.py`) + fixed linke Sidebar für Weltinfos & Agenten (gui.side_panel_w, Default 300 px); Canvas wird rechts versetzt gezeichnet.
-2. **Headless**: `python -m application --headless TICKS [--no-llm] [--debug-llm] [--seed N]` → periodische
-   Snapshot-Zeilen auf stdout (Tests/Demo, kein GUI-Bildschirm nötig).
-3. **LLM-Schleife pro Tick**: für jede fällige Entscheidung ruft die Sim den
-   Client ab; ungültige/fehlende Antwort → Fallbackregel. Charakter-Erzeugung
-   beim Neustart nutzt denselben Pfad (Name/Trait ≤ 8/12 Zeichen).
+## Runtime Paths
+1. **GUI**: `python -m application` → `gui/app.py run(cfg)`: menu (slots 1–3:
+   new world / load / explicit overwrite; ENTER=start, ESC=quit); for
+   new/overwritten worlds the setup screen (`gui/setup.py`:
+   name/gender/age/prompt per agent + seed row pre-filled (empty = fresh random seed), ENTER starts the sim; Phase 15: row list scrolls via mouse wheel, auto-scroll of the active field on navigation)
+   comes in between,
+   then the sim loop with tick pacing, autosave every N ticks + F5 manual save; ESC opens a pause menu in the simulation
+   (`gui/pause_menu.py`; sim paused): Resume / Save world & main menu / modal prompt editor (`gui/prompt_editor.py`) for live prompt editing;
+   main menu → "Edit settings" opens the global settings menu (`gui/config_editor.py`),
+   ENTER saves in place in config.yaml (comments are preserved), ESC aborts;
+   renderer (camera follows the tribe) incl. speech bubbles over speaking agents
+   (`simulation/conversations.py`) + fixed left sidebar for world info & agents (gui.side_panel_w, default 300 px); canvas is drawn shifted to the right.
+2. **Headless**: `python -m application --headless TICKS [--no-llm] [--debug-llm] [--seed N]` → periodic
+   snapshot lines on stdout (tests/demos, no GUI screen needed).
+3. **LLM loop per tick**: for every due decision the sim calls the
+   client; invalid/missing answer → fallback rule. Character creation
+   at new start uses the same path (name/trait ≤ 8/12 chars).
 
-## Konfiguration
-`config.yaml` im Repo-Root (wird von `application/config.py` gelesen, Pfade relativ
-zum Prozess-CWD). Kernschalter: `simulation.max_agents` (Stammgröße ≤ 10),
+## Configuration
+`config.yaml` in the repo root (read by `application/config.py`, paths relative
+to the process CWD). Core switches: `simulation.max_agents` (tribe size ≤ 10),
 `animals.types.*.speed/aggro_chance/hunt_damage`, `llm.base_url/model/timeout_s (30 s)/
-max_retries/max_tokens/decisions_per_tick (LLM-Netzwerk-Calls pro Tick)`, `worlds.gather.*` (Beerensäume: max_menge/ertrag/regrow_ticks),
-`agents.conversation.*` (Sprechblasen: Distanz/Cooldown/Bubble-Dauer/use_llm, Food-Hints: food_radius_tiles/food_hint_hunger_below/food_hint_chance), agents.fishing.* (Fischfang am Seeufer: Chance/Ertrag/Cooldown),
-`worlds.save_dir/max_worlds`, `gui.sim.llm`. Alle
-Werte haben Defaults in `config.py`; die yaml kann jede Menge überschreiben.
+max_retries/max_tokens/decisions_per_tick (LLM network calls per tick)`, `worlds.gather.*` (berry patches: max_amount/yield/regrow_ticks),
+`agents.conversation.*` (speech bubbles: distance/cooldown/bubble duration/use_llm, food hints: food_radius_tiles/food_hint_hunger_below/food_hint_chance), agents.fishing.* (fishing at the lakeshore: chance/yield/cooldown),
+`worlds.save_dir/max_worlds`, `gui.sim.llm`. All
+values have defaults in `config.py`; the yaml can override most of them.
 
-## Tests & Entwicklung
-- `tests/test_core.py` – unittest-Suite (Welt-Erzeugung, Save/Load-Roundtrip,
-  Regeln/Stabilität headless, Beerensammeln (Ernte/Nachwuchs/Determinismus),
-  Roster-Spawn (Phase 9), Konversationen/Sprechblasen + Laufzeit-Prompt-Editor (Phase 10), Pause-Menü (ESC, Phase 12),
-  LLM-Client-Fallback, Fishing-Suite (Spawn/Drift/Fallback-Entscheidung/Hunger-Wiederherstellung/Cooldown), Phase-15-GUI-Fixes (Vitals-Balken-Geometrie ohne Overlap + Sidebar-Rand-Clamping,
-   Setup-Scroll: Wheel-Clamp/Auto-Scroll/Maus-Hit-Test mit Scroll-Versatz, zweistufiger Prompt-Editor inkl. Tipp nur im
-   Editor-Stadium und Wheel/PAGEUP-PAGEDOWN-Clamp), Phase-16-Seeding (Setup-Seed-Feld: Ziffern-Cap/Backspace, Confirm-Parsing mit Fallback auf None, identische Simulation bei gleichem Seed inkl. Stamm/Tiere, Menü-Anzeige des gespeicherten Seeds)). Aufruf:
+## Tests & Development
+- `tests/test_core.py` – unittest suite (world generation, save/load roundtrip,
+  rules/stability headless, berry gathering (harvest/regrowth/determinism),
+  roster spawn (Phase 9), conversations/speech bubbles + runtime prompt editor (Phase 10), pause menu (ESC, Phase 12),
+  LLM client fallback, fishing suite (spawn/drift/fallback decision/hunger recovery/cooldown), Phase-15 GUI fixes (vitals bar geometry without overlap + sidebar edge clamping,
+   setup scroll: wheel clamp/auto-scroll/mouse hit test with scroll offset, two-stage prompt editor incl. typing only in the
+   editor stage and wheel/PAGEUP-PAGEDOWN clamp), Phase-16 seeding (setup seed field: digit cap/backspace, confirm parsing with fallback to None, identical simulation for the same seed incl. tribe/animals, menu display of the stored seed)). Invocation:
   `python -m unittest discover -s tests`.
-- NixOS: `flake.nix` + `shell.nix` liefern Python+SDL-Umgebung;
-  `install.sh` prüft → richtet ein → startet (robust, nicht interaktiv).
+- NixOS: `flake.nix` + `shell.nix` provide the Python+SDL environment;
+  `install.sh` checks → sets up → starts (robust, non-interactive).
 
-## Bekannte Randbedingungen / Entscheidungen
-- Pygame-Wheel für neuere Pythons kann fehlen; pygame-ce ist drop-in-kompatibel
-  (in der tmp-Venv-Umgebung mit pygame-ce 2.5.8 verifiziert).
-- Balancierung: gemessenes Verhalten (Headless, deterministischer Seed "headless"/Slot 0): der
-  Stamm reduziert sich durch Tierattacken deutlich; ohne Fortpflanzungserholung (Geburts-Coldown
-  von 6 Monaten ist zu langsam, wenn nur noch ein Geschlecht überlebt) kann um Tick ~1250 das
-  Aussterben eintreten. Frühere "3000-Tick-Stabilität" gilt damit nicht mehr als allgemeine
-  Garantie; Balancierung (z. B. Tier-Aggro/Cooldowns/Ertrag) ist ein offener, bewusst nicht in Phase
-  10 erledigter Punkt – INSTRUCTIONS.md verlangt kein Überlebensziel für den Stamm.
+## Known Constraints / Decisions
+- A Pygame wheel for newer Pythons may be missing; pygame-ce is drop-in compatible
+  (verified with pygame-ce 2.5.8 in the tmp venv environment).
+- Balancing: measured behavior (headless, deterministic seed "headless"/slot 0): the
+  tribe shrinks significantly through animal attacks; without reproductive recovery (the birth cooldown
+  of 6 months is too slow when only one gender survives) extinction can occur around tick ~1250. The earlier "3000-tick stability" no longer counts as a general
+  guarantee; balancing (e.g. animal aggro/cooldowns/yields) is an open point, deliberately not resolved in Phase
+  10 – INSTRUCTIONS.md demands no survival goal for the tribe.

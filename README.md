@@ -1,6 +1,6 @@
 ---
 type: note
-updated: 2026-10-15
+updated: 2026-12-08
 tags: [pygame, python]
 ---
 
@@ -8,100 +8,99 @@ tags: [pygame, python]
 
 Part of the **flosDevBox** hub repo: [github.com/OriginalJohann/flosDevBox](https://github.com/OriginalJohann/flosDevBox)
 
-Eine taktweise, deterministische Survival-Simulation eines Höhlenmenschen-Stamms im
-Eiszeitalter. Die Welt wird prozedural erzeugt (See, Wald, Hügel, Höhle), die Agents
-(mit Namen, Eigenschaften, Alter und individuellen Prompts) entscheiden jede Stunde
-(Logik-Tick), was sie tun: Beeren sammeln, Tiere jagen, am Ufer fischen, wandern, sich
-fortpflanzen oder ruhen.
+A tick-based, deterministic survival simulation of a cavemen tribe in the
+Ice Age. The world is generated procedurally (lake, forest, hills, cave), and the agents
+(with names, traits, age, and individual prompts) decide every hour
+(logic tick) what they do: gather berries, hunt animals, fish at the shore, wander,
+reproduce, or rest.
 
-## Was kann die App?
+## What can the app do?
 
-- **LLM-gesteuerte Agents (optional):** Entscheidungen laufen über einen beliebigen
-  OpenAI-kompatiblen `/chat/completions`-Endpunkt (z. B. LM-Studio). Ist kein Endpoint
-  erreichbar, fällt jede Entscheidung deterministisch auf `llm/fallback.py` zurück –
-  die Simulation crasht oder blockt nie und läuft komplett offline.
-- **Prozedurale Welt:** Seed-basierte Kachelwelt mit Höhle, Wäldern, Wasserseen, Beerenbüschen
-  und Wild (Mammut, Höhlenbär, Wolf, Triceratops) sowie Fischen im See (Drift + Flucht).
-- **Survival-Mechanik:** Hunger/Stamina/HP-Wertungen, Wetterzyklus (kalt/sanft/heiß/Regen/Sturm),
-  Alterung, Fortpflanzung mit Geburts-Coldown und Tod.
-- **Interaktion & Story:** Agents unterhalten sich per Sprechblasen (deterministisch oder via LLM);
-  die Kamera folgt dem Stamm in einem Top-Down-Pixelart-Renderer (Pygame).
-- **Dauerhaftes World-Slots-System:** bis zu drei Welten werden automatisch als JSON in
-  `~/cavemen_welten/` gespeichert (Autosave + manueller Save per F5); die GUI beginnt mit
-  einem Menü (Welt neu anlegen / laden / überschreiben) und optional einer Setup-Seite,
-  auf der Agenten-Roster (Name/Geschlecht/Alter/Prompt) manuell vorgegeben werden;
-  beim Start einer neuen Welt lässt sich zusätzlich ein **Seed** eingeben, um die
-  Welt-Generierung reproduzierbar zu machen (leer = frischer Zufallsseed).
+- **LLM-driven agents (optional):** Decisions run through any OpenAI-compatible
+  `/chat/completions` endpoint (e.g. LM-Studio). If no endpoint is reachable, every decision falls back
+  deterministically to `llm/fallback.py` – the simulation never crashes or blocks and runs completely offline.
+- **Procedural world:** Seed-based tile world with cave, forests, lakes, berry bushes,
+  and wildlife (mammoth, cave bear, wolf, triceratops) plus fish in the lake (drift + flee).
+- **Survival mechanics:** Hunger/stamina/HP values, weather cycle (cold/mild/hot/rain/storm),
+  aging, reproduction with birth cooldown, and death.
+- **Interaction & story:** Agents converse via speech bubbles (deterministic or via LLM);
+  the camera follows the tribe in a top-down pixel-art renderer (Pygame).
+- **Persistent world slot system:** up to three worlds are automatically saved as JSON to
+  `~/cavemen_welten/` (autosave + manual save via F5); the GUI starts with a menu
+  (create new world / load / overwrite) and optionally a setup page
+  on which the agent roster (name/gender/age/prompt) can be specified manually;
+  when starting a new world, a **seed** can additionally be entered to make world
+  generation reproducible (empty = fresh random seed).
 
-## Voraussetzungen
+## Requirements
 
 - Python ≥ 3.10
-- `pygame` **und** `pyyaml` (alternativ pygame-ce – drop-in-kompatibel)
-- NixOS: `flake.nix` / `shell.nix` liefern die komplette Umgebung ohne manuelle Installation
+- `pygame` **and** `pyyaml` (alternatively pygame-ce – drop-in compatible)
+- NixOS: `flake.nix` / `shell.nix` provide the complete environment without manual installation
 
-## Starten
+## Starting
 
-### Schnellstart (empfohlen, auch auf NixOS)
-
-```bash
-./install.sh            # prüft Python+Deps, legt ggf. .venv/ an und startet die GUI
-```
-
-Das Script übergibt zusätzliche Argumente direkt an die App weiter, z. B.:
+### Quick start (recommended, also on NixOS)
 
 ```bash
-./install.sh --headless 300     # ohne GUI: 300 Ticks, JSON-Snapshots auf stdout
+./install.sh            # checks Python+deps, creates .venv/ if needed, and starts the GUI
 ```
 
-### Manuell (ohne Nix)
+The script forwards additional arguments directly to the app, e.g.:
+
+```bash
+./install.sh --headless 300     # no GUI: 300 ticks, JSON snapshots on stdout
+```
+
+### Manually (without Nix)
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install pygame pyyaml
-python -m application            # aus dem Repo-Root ausführen; config.yaml wird von dort gelesen
+python -m application            # run from the repo root; config.yaml is read from there
 ```
 
 ### NixOS
 
 ```bash
-nix shell .                     # interaktive Umgebungs-Shell
-nix run .#cavemen               # direkt die Simulation starten (GUI-Default)
-nix run .#cavemen -- --headless 300   # CLI-Args an die App weitergeben ("--"-Trenner nötig!)
+nix shell .                     # interactive environment shell
+nix run .#cavemen               # start the simulation directly (GUI default)
+nix run .#cavemen -- --headless 300   # pass CLI args to the app ("--" separator required!)
 ```
 
-Beide Kommandos aus dem **Repo-Root** ausführen – `config.yaml` und das Sim-Paket werden von dort geladen.
+Run both commands from the **repo root** – `config.yaml` and the sim package are loaded from there.
 
-## Kommandozeilen-Optionen (`python -m application`)
+## Command-line options (`python -m application`)
 
-| Option | Bedeutung |
+| Option | Meaning |
 |---|---|
-| `--config PATH` | Pfad zur Config (Default: `config.yaml` im Arbeitsverzeichnis) |
-| `--headless TICKS` | Lauft N Ticks ohne GUI und beendet sich; druckt JSON-Reports pro Phase (ideal für Tests/Demos) |
-| `--no-llm` | LLM-Endpoint komplett deaktivieren (nur Fallback-Logik) |
-| `--debug-llm` | Druckt die rohe LLM-Antwort jedes Urzeitmenschen pro Entscheidung im Terminal aus (`[LLM-Debug] Name: Antwort -> Aktion`) – nützlich zum Debuggen von Prompts/Timeouts |
-| `--seed N` | Welt-Seed für reproducible Welt-Erzeugung (Headless-Modus; in der GUI zusätzlich im Setup-Bildschirm eingebar) |
+| `--config PATH` | Path to the config (default: `config.yaml` in the working directory) |
+| `--headless TICKS` | Runs N ticks without GUI and exits; prints JSON reports per phase (ideal for tests/demos) |
+| `--no-llm` | Disable the LLM endpoint completely (fallback logic only) |
+| `--debug-llm` | Prints the raw LLM answer of every caveman per decision in the terminal (`[LLM-Debug] Name: answer -> action`) – useful for debugging prompts/timeouts |
+| `--seed N` | World seed for reproducible world generation (headless mode; additionally enterable on the setup screen in the GUI) |
 
-## Steuerung in der GUI
+## Controls in the GUI
 
-| Taste | Funktion |
+| Key | Function |
 |---|---|
-| ENTER | Auswahl im Welt-Menü / Setup bestätigen, Simulation starten |
-| ESC | Menü verlassen bzw. App beenden |
-| ESC | Pause-Menü in der Simulation (pausiert): Weiter / Welt speichern & Hauptmenü / Prompts bearbeiten (modaler zweistufiger Prompt-Editor: Namensliste -> Eingabefeld pro Agent, scrollbar) |
-| Hauptmenü → „Edit settings" (ENTER = speichern) | Globales Settings-Menü: zentrale `config.yaml`-Werte in der GUI bearbeiten; ESC bricht ab. Der In-Place-Save behält Kommentare und Zeilenreihenfolge bei. |
-| F5 | Manueller World-Save in den aktuellen Slot |
-| Mausrad / PAGEUP-PAGEDOWN | Vertikales Scrollen im Setup-Bildschirm und im modalen Prompt-Editor (Namensliste & Eingabefeld) |
+| ENTER | Selection in the world menu / confirm setup, start the simulation |
+| ESC | Leave the menu respectively quit the app |
+| ESC | Pause menu in the simulation (paused): Resume / save world & main menu / edit prompts (modal two-stage prompt editor: name list -> input field per agent, scrollable) |
+| Main menu → "Edit settings" (ENTER = save) | Global settings menu: edit central `config.yaml` values in the GUI; ESC aborts. The in-place save preserves comments and line order. |
+| F5 | Manual world save to the current slot |
+| Mouse wheel / PAGEUP-PAGEDOWN | Vertical scrolling on the setup screen and in the modal prompt editor (name list & input field) |
 
 
-## Konfiguration & weitere Doku
+## Configuration & further docs
 
-Alle Schwellwerte (Stammgröße, Beeren-/Fisch-Ertrag, Tier-Aggro, LLM-Endpoint, Wettergewichte …)
-stehen zentral in **`config.yaml`** im Repo-Root; jede Menge hat einen Default in `application/config.py`.
-Vertiefte Architektur-Doku: [`STRUCTURE.md`](STRUCTURE.md) · Projektregeln: [`AGENTS.md`](AGENTS.md).
+All thresholds (tribe size, berry/fish yield, animal aggro, LLM endpoint, weather weights …)
+are centralized in **`config.yaml`** in the repo root; most of them have a default in `application/config.py`.
+In-depth architecture docs: [`STRUCTURE.md`](STRUCTURE.md) · project rules: [`AGENTS.md`](AGENTS.md).
 
 ## Tests
 
 ```bash
-python -m unittest discover -s tests   # 61 Tests: Welt, Save/Load, Regeln, Beeren, Fischfang, Konversationen/Prompt-Editor, LLM-Client (/v1-Fallback) inkl. Tick-Budget + --debug-llm, Config-Editor & -Persistence, Phase-15-GUI-Fixes (Sidebar-Vitals ohne Overlap, Setup-Scroll, zweistufiger Prompt-Editor), Pause-Menü, Phase-16-Seeding (Setup-Seed-Feld, Confirm-Parsing, reproducible Simulation pro Seed, Menü-Anzeige)
+python -m unittest discover -s tests   # 63 tests: world, save/load, rules, berries, fishing, conversations/prompt editor, LLM client (/v1 fallback) incl. tick budget + --debug-llm, config editor & persistence, Phase-15 GUI fixes (sidebar vitals without overlap, setup scroll, two-stage prompt editor), pause menu, Phase-16 seeding (setup seed field, confirm parsing, reproducible simulation per seed, menu display)
 ```

@@ -1,40 +1,40 @@
-# Projektauftrag & Anforderungsspezifikation: Höhlenmenschen-KI-Simulation (Linux / NixOS)
+# Project Specification & Requirements: Cavemen AI Simulation (Linux / NixOS)
 
-* **Rolle:** Erfahrener Softwarearchitekt und Full-Stack-Entwickler.
-* **Zielplattform:** Linux, optimiert für reibungslose Ausführbarkeit unter **NixOS** (inklusive `flake.nix` / `shell.nix` für Abhängigkeiten wie OpenGL/SDL/Python).
-* **Bereitstellung:** Single-Script-Installationsskript (robustes Bash-Skript) zur automatischen Prüfung, Einrichtung und Ausführung. Sprache der Software soll Englisch sein.
+* **Role:** Experienced software architect and full-stack developer.
+* **Target platform:** Linux, optimized for smooth executability on **NixOS** (including `flake.nix` / `shell.nix` for dependencies such as OpenGL/SDL/Python).
+* **Distribution:** Single-script installation (robust Bash script) for automated checking, setup, and execution. The software's language shall be English.
 
 ---
 
-## 1. Architektur & Kerntechnologien
+## 1. Architecture & Core Technologies
 
-* **Modularer Aufbau:** Sauber strukturierte Codebasis (z. B. Python mit Pygame oder Godot/Rust, je nach Performance- und Installationsanforderung).
-* **Konfigurierbarkeit:** Zentrale Konfigurationsdatei oder UI-Parameter für alle Grenz- und Schwellwerte (Grenzwerte für Agenten, Alter, Fortpflanzung, LLM-Endpunkte).
-* **LLM-Integration:** Konfigurierbarer Endpunkt (Unterstützung für lokale Anbieter wie LM-Studio via OpenAI-kompatibler API sowie externe Anbieter).
+* **Modular design:** Cleanly structured codebase (e.g. Python with Pygame, or Godot/Rust, depending on performance and installation requirements).
+* **Configurability:** Central configuration file or UI parameters for all limits and thresholds (thresholds for agents, aging, reproduction, LLM endpoints).
+* **LLM integration:** Configurable endpoint (supports local providers such as LM-Studio via an OpenAI-compatible API, as well as external providers).
 
-## 2. Simulationsregeln & Spielwelt
+## 2. Simulation Rules & Game World
 
-* **Start & Speicherstand:** Jeder Stamm startet in einer frisch generierten, begrenzten Welt direkt in einer Höhle. Welten müssen speicher- und ladbar sein (max. 3 Welten gleichzeitig).
-* **Größenordnung:** Maximal 10 Höhlenmenschen (KI-Agenten) gleichzeitig pro Welt.
-* **Nicht-KI-Akteure:** Tiere (eiszeitliche Tiere und Saurier) sowie das Wetter agieren nach festen, prozeduralen Regeln / Skripten ohne LLM-Steuerung.
-* **Fortpflanzung:** Fällt der Stamm unter 10 Mitglieder, können ein Mann und eine Frau gemeinsam Nachwuchs zeugen (parametrierbare Alters- und Bedingungsschwellwerte).
-* **Essen ohne jagen:** Es soll Möglichkeiten geben an Nahrung zu kommen, ohne zu jagen z.B. Sammeln von Beeren oder Fischen.
-* **Tickraten:** Die Tickrate der Simulation soll konfigurierbar sein so, dass Nutzer mit leistungsstärkeren Systemen eine schnellere Simulation erhalten können.
-* **Observierbarkeit:** Die Anwendung soll per Kommandozeilenargument in einem Modus gestartet werden können, der die Kommunikation mit dem LLM-Endpoint im Terminal darstellen kann.
-* **Seeding:** Um leichter zu testen soll es möglich sein, beim Erstellen einer Welt einen Seed einzugeben, um die Generierung konsistent zu gestalten.
-* **Storage:** The cavemen should get the ability to store left over food inside of their cave. Every foodsource should generate an additional amount of food according to how dangerous it is to collect. This food can be kept in a limited inventory per caveman and can be deposited inside of the cave's infinity storage for everyone to consume. Cavemen can also eat from their inventory and give food to others directly.
+* **Start & save state:** Each tribe starts in a freshly generated, bounded world directly inside a cave. Worlds must be saveable and loadable (max. 3 worlds at a time).
+* **Scale:** Maximum of 10 cavemen (AI agents) per world at the same time.
+* **Non-AI actors:** Animals (ice-age animals and dinosaurs) and the weather act according to fixed procedural rules/scripts without LLM control.
+* **Reproduction:** If the tribe falls below 10 members, a man and a woman can jointly bear offspring (parameterizable age and condition thresholds).
+* **Food without hunting:** There shall be ways to obtain food without hunting, e.g. gathering berries or fishing.
+* **Tick rates:** The simulation's tick rate shall be configurable so that users with more powerful systems get a faster simulation.
+* **Observability:** The application shall be startable via a command-line argument in a mode that displays the communication with the LLM endpoint in the terminal.
+* **Seeding:** To make testing easier, it shall be possible to enter a seed when creating a world, in order to make generation consistent.
+* **Storage:** Cavemen should get the ability to store leftover food inside their cave. Every food source should generate an additional amount of food according to how dangerous it is to collect. This food can be kept in a limited inventory per caveman and can be deposited into the cave's infinite shared storage for everyone to consume. Cavemen can also eat from their inventory and give food to others directly.
 
-## 3. Agenten-Management & Attribute
+## 3. Agent Management & Attributes
 
-* **Attribute:** Jeder Höhlenmensch verfügt über Lebenspunkte (HP), Ausdauer (Stamina), Hunger, ein alternsabhängiges System sowie ein persistentes Profil für Lebensgeschichten.
-* **Initialisierung:** Generierung beim Weltenstart via individuellem Prompt (max. 100 Zeichen, inkl. Name, Alter, Geschlecht, Persönlichkeitsmerkmalen).
-* **Laufzeit-Anpassung:** Dynamische Anpassung des individuellen Agenten-Prompts während der laufenden Simulation. Zusätzlich zur Aktualisierung der Prompts mit Weltinformationen durch die Simulation soll es auch dem Nutzer möglich sein, die Prompts zur Laufzeit anzupassen.
-* **Konfigurierbarkeit:** Beim erstellen einer neuen Welt soll ein Dialog geöffnet werden, in dem man die Anzahl an Höhlenmenschen sowie deren Eigenschaften bestimmen kann. Name, Geschlecht, Alter und Prompt sollen vom Nutzer eingegeben werden können. Eine Vorbefüllung mit randomisierten Vorschlägen für einen Schnellstart ist gewünscht.
-* **Konversationen:** Die Agenten sollen miteinander kommunizieren können. Diese Gespräche sind in Sprechblasen anzuzeigen. Sie sollen sich gegenseitig darüber informieren, wo es Nahrungsquellen gibt.
-* **Welteigenschaften:** Welteigenschaften, wie Tickrate, LLM-Endpoint oder auch Höhlenmenschenanzahl und Geburtenparameter (Aufzählung nicht endgültig) sollen in einem seperaten Menü, welches vom Startbildschirm aus erreichbar ist, konfigurierbar sein.
+* **Attributes:** Every caveman has hit points (HP), stamina, hunger, an age-dependent system, and a persistent profile for life stories.
+* **Initialization:** Generation at world start via an individual prompt (max. 100 characters, incl. name, age, gender, personality traits).
+* **Runtime adaptation:** Dynamic adjustment of the individual agent prompt during the running simulation. In addition to updating the prompts with world information by the simulation, it shall also be possible for the user to adjust the prompts at runtime.
+* **Configurability:** When creating a new world, a dialog shall open in which the number of cavemen and their attributes can be determined. Name, gender, age, and prompt shall be enterable by the user. Pre-filling with randomized suggestions for a quick start is desired.
+* **Conversations:** The agents should be able to communicate with each other. These conversations shall be displayed in speech bubbles. They shall inform each other about where food sources are.
+* **World properties:** World properties, such as tick rate, LLM endpoint, or the cavemen count and reproduction parameters (list not final) shall be configurable in a separate menu, reachable from the start screen.
 
-## 4. Grafische Benutzeroberfläche (GUI)
+## 4. Graphical User Interface (GUI)
 
-* **Visualisierung:** Echtzeit-Beobachtung der Simulation in einer Top-Down-Ansicht.
-* **Grafikstil:** Pixelgrafik (charmanter Retro-Look).
-* **UI & Steuerung:** Hauptmenü beim Start, Anzeige von Agenten-Status (Hunger, HP, Ausdauer, Alter, Profil) und Welt-Informationen (Wetter, Tageszeit, Tiere), Pausenmenü während Simulation pausiert das Spiel, gibt Möglichkeit zur Rückkehr ins Hauptmenü und erlaubt es die Prompts der Cavemen anzupassen.
+* **Visualization:** Real-time observation of the simulation in a top-down view.
+* **Graphic style:** Pixel graphics (charming retro look).
+* **UI & controls:** Main menu on start, display of agent status (hunger, HP, stamina, age, profile) and world information (weather, time of day, animals), pause menu while the simulation is paused — returns to the main menu and allows adjusting the cavemen's prompts.

@@ -1,359 +1,359 @@
 ---
 type: plan
-updated: 2026-10-15
+updated: 2026-12-08
 ---
 
-# Umsetzungsplan: Höhlenmenschen-KI-Simulation
+# Implementation Plan: Cavemen AI Simulation
 
-Statuslegende: [ ] offen | [/] in Arbeit | [x] fertig
+Status legend: [ ] open | [/] in progress | [x] done
 
-## 1. Technologieentscheidung (bestätigt)
-- Python 3 + pygame (SDL2) für GUI; urllib/httpx-kompatibel für LLM;
-  OpenAI-kompatible API (lokal: LM-Studio, extern beliebig).
-- Deterministische Simulation (Regeln), LLM nur für Agenten-Entscheidungen.
-  LLM-Fallback: Simulation läuft ohne Endpunkt weiter (Offline-Latch im Client).
-- NixOS via `flake.nix` / `shell.nix`; Single-Script-Installation `install.sh`.
+## 1. Technology decision (confirmed)
+- Python 3 + pygame (SDL2) for the GUI; urllib/httpx-compatible for the LLM;
+  OpenAI-compatible API (local: LM-Studio, external: arbitrary).
+- Deterministic simulation (rules), LLM only for agent decisions.
+  LLM fallback: simulation continues without endpoint (offline latch in the client).
+- NixOS via `flake.nix` / `shell.nix`; single-script installation `install.sh`.
 
-## 2. Zielstruktur
+## 2. Target structure
 ```
-application/      Python-Paket, ehemals "cavemen/" (Umbenennung Commit 488d7aa;
-                  die App behält den Namen Cavemen) – Details siehe STRUCTURE.md
-├── __main__.py     Einstieg + CLI (--headless N --no-llm)
-├── config.py       zentrale Konfiguration (config.yaml + Defaults)
+application/      Python package, formerly "cavemen/" (rename commit 488d7aa;
+                  the app keeps the name Cavemen) – details see STRUCTURE.md
+├── __main__.py     entry point + CLI (--headless N --no-llm)
+├── config.py       central configuration (config.yaml + defaults)
 ├── simulation/     game_loop.py, rules.py
-├── world/          generation.py, save_load.py  (max. 3 Slots)
-├── agents/         agent.py, prompts.py        (Prompt <= 100 Zeichen)
-├── animals/        tier/saurier prozedural + Wetter
+├── world/          generation.py, save_load.py  (max. 3 slots)
+├── agents/         agent.py, prompts.py        (prompt <= 100 chars)
+├── animals/        procedural animals/dinosaurs + weather
 ├── llm/            client.py, fallback.py
 └── gui/            menu.py, renderer.py, hud.py
 flake.nix / shell.nix / install.sh / config.yaml / STRUCTURE.md
 ```
 
-## 3. Phasen & Aufgaben (alle fertig – siehe Fortschrittsprotokoll)
-### Phase 0 – Fundament
-- [x] P0.1 Plan-Dokument anlegen (dieses File)
+## 3. Phases & tasks (all done – see progress log)
+### Phase 0 – Foundation
+- [x] P0.1 Create plan document (this file)
 - [x] P0.2 flake.nix + shell.nix
-- [x] P0.3 install.sh (prüfen -> einrichten -> starten, robust)
-- [x] P0.4 Projektgerüst + config.yaml
+- [x] P0.3 install.sh (check -> set up -> start, robust)
+- [x] P0.4 Project skeleton + config.yaml
 - [x] P0.5 STRUCTURE.md
-### Phase 1 – Konfiguration & LLM
-- [x] P1.1 config.py (Schwellwerte; Defaults spiegeln config.yaml)
-- [x] P1.2 llm/client.py (OpenAI-kompatibel, Timeout/Retry + Offline-Latch)
-- [x] P1.3 llm/fallback.py (deterministisches Verhalten ohne LLM)
-### Phase 2 – Welt & Speicher
-- [x] P2.1 world/generation.py (prozedural, Seed, Höhle, Vegetation, Wasser)
-- [x] P2.2 world/save_load.py (JSON, 3 Slots, Überschreib-Schutz via force-Flag)
-### Phase 3 – Agenten
-- [x] P3.1 agent.py (HP/Stamina/Hunger/Alter, Lebensgeschichte-Profil)
-- [x] P3.2 prompts.py (Init-Prompt <=100 Zeichen, Laufzeit-Anpassung)
-- [x] P3.3 pro-Tick LLM-Entscheidungen + Validierung/Fallback
-### Phase 4 – Nicht-KI-Akteure & Umwelt
-- [x] P4.1 animals/ (Mammut, Höhlenbär, Wolf, Triceratops; Regeln nur)
-- [x] P4.2 weather.py (Wetterzyklus + Tageszeit, Effekte)
-### Phase 5 – Reproduktion & Stammregeln
-- [x] P5.1 rules.py (Nachwuchs wenn <10 im Altersfenster, Tod)
+### Phase 1 – Configuration & LLM
+- [x] P1.1 config.py (thresholds; defaults mirror config.yaml)
+- [x] P1.2 llm/client.py (OpenAI-compatible, timeout/retry + offline latch)
+- [x] P1.3 llm/fallback.py (deterministic behavior without LLM)
+### Phase 2 – World & storage
+- [x] P2.1 world/generation.py (procedural, seed, cave, vegetation, water)
+- [x] P2.2 world/save_load.py (JSON, 3 slots, overwrite protection via force flag)
+### Phase 3 – Agents
+- [x] P3.1 agent.py (HP/stamina/hunger/age, life-story profile)
+- [x] P3.2 prompts.py (init prompt <=100 chars, runtime adaptation)
+- [x] P3.3 Per-tick LLM decisions + validation/fallback
+### Phase 4 – Non-AI actors & environment
+- [x] P4.1 animals/ (mammoth, cave bear, wolf, triceratops; rules only)
+- [x] P4.2 weather.py (weather cycle + time of day, effects)
+### Phase 5 – Reproduction & tribe rules
+- [x] P5.1 rules.py (newborns when <10 in the age window, death)
 ### Phase 6 – GUI
-- [x] P6.1 renderer.py (Top-Down, Pixelart ~16px, Kamera-Follow auf den Stamm)
-- [x] P6.2 menu.py (Neue Welt / Laden / explizites Überschreiben / Beenden; ENTER=Bestätigen)
-- [x] P6.3 hud.py (Agent-Panel + Welt-Leiste)
-### Phase 7 – Integration & Tests
-- [x] P7.1 Unit-/Smoke-Tests headless (tests/test_core.py, unittest grün)
-- [x] P7.2 End-to-end ohne LLM (Fallback) verifiziert: Headless 600 + 3000 Ticks stabil
-- [x] P7.3 Save/Load-Roundtrip (inkl. GUI-Autosave im Smoke-Test, tick-600-State valid)
-- [x] P7.4 tmp/-Cleanup nach Nutzer-Bestätigung der Commits – erledigt: `./tmp/` existiert
-      nicht mehr (Venv-/Smoke-/Debug-Skripte entfernt; `tmp/` verbleibt in .gitignore)
+- [x] P6.1 renderer.py (top-down, pixel art ~16px, camera follow on the tribe)
+- [x] P6.2 menu.py (new world / load / explicit overwrite / quit; ENTER=confirm)
+- [x] P6.3 hud.py (agent panel + world bar)
+### Phase 7 – Integration & tests
+- [x] P7.1 Unit/smoke tests headless (tests/test_core.py, unittest green)
+- [x] P7.2 End-to-end without LLM (fallback) verified: headless 600 + 3000 ticks stable
+- [x] P7.3 Save/load roundtrip (incl. GUI autosave in the smoke test, tick-600 state valid)
+- [x] P7.4 tmp/ cleanup after user confirmation of the commits – done: `./tmp/` no longer
+      exists (venv/smoke/debug scripts removed; `tmp/` remains in .gitignore)
 
-## 4. Annahmen (bestätigt vom Nutzer, siehe Chat)
-1. Default-LLM: LM-Studio `http://127.0.0.1:1234/v1`, Modell in config.yaml.
-2. Simulation taktweise; LLM blockt die Sim nie (Offline-Latch im Client).
-3. Saurier als prozedurale Kreaturen im Tierregelsystem.
-4. Welten-Speicher: `~/cavemen_welten/` (konfigurierbar via config.yaml).
-5. Python >= 3.10, pygame via Nix/pip (in tmp-Venv mit pygame-ce 2.5.8 getestet).
+## 4. Assumptions (confirmed by the user, see chat)
+1. Default LLM: LM-Studio `http://127.0.0.1:1234/v1`, model in config.yaml.
+2. Simulation is tick-based; the LLM never blocks the sim (offline latch in the client).
+3. Dinosaurs as procedural creatures in the animal rules system.
+4. World storage: `~/cavemen_welten/` (configurable via config.yaml).
+5. Python >= 3.10, pygame via Nix/pip (tested with pygame-ce 2.5.8 in a tmp venv).
 
-## 5. Fortschrittsprotokoll
-- Phase 0–7 implementiert; alle Dateien existieren und sind lauffähig.
-- Hinweis Config-Werte: Die konkreten Zahlen in `config.yaml` (u. a. Beeren-Ertrag/-Nachwuchs,
-  Fenstergröße, LLM-Port) spiegeln die Ergebnisse späterer Test-/Balancing-Läufe der Software;
-  ältere Plan-Zahlen sind historische Stände zum Implementierungszeitpunkt und nicht mehr aktuell.
-- Balancierung final: Tier-Cap 12→26 (config.yaml + Defaults), Tierspeeds runter
-  (Mammut .3→.2, Bär .4→.25, Wolf .7→.45, Triceratops .5→.3), Jagd-Ertrag
-  +25→+30 Sättigung pro Treffer, Beute-Suchradius im Fallback 15→48 Tiles,
-  Ruhe-Bedingung Hunger≥60→Hunger≥80 (Jagd wird nicht unterbrochen),
-  Startherde 4→8 Tiere. Ergebnis: Stamm stabil über 3000 Ticks (7–9 von ≤10
-  überleben, kein Aussterben), Tierbestand konstant am Cap.
-- Bugfixes GUI/LLM: Menü bekam ENTER/KP_ENTER/SPACE als Bestätigungstaste
-  (vorher nur Maus) – ohne sie war das Starten per Tastatur unmöglich;
-  LLMClient bekommt Offline-Latch (`_offline`): nach einem kompletten Timeout
-  geben alle weiteren Calls sofort `None` zurück → Simulation blockt nie mehr,
-  Fallback-Meldung erscheint genau einmal pro Prozess.
-- Verifikation: unittest-Suite grün (T=0); headless `python -m application --headless
-  N --no-llm` stabil; GUI-E2E mit SDL_VIDEODRIVER=dummy: ENTER startet Simulation,
-  Autosave schreibt gültiges world_1.json (tick 600), QUIT beendet sauber.
-- Testumgebung: ./tmp/venv (Python 3.14 via Nix + pygame-ce); Smoke-/Debug-Skripte
-  in ./tmp/gui_smoke.py, ./tmp/dbg.py, ./tmp/check_save.py – gehören zum tmp-Cleanup (P7.4).
-- Phasen 8 & 9 implementiert und verifiziert (11.10.2026): Phase 8 = explizite Beerensäume
-  (`worlds.gather.*` deterministisch in der Welt-Erzeugung, ~14 Büsche; Ernte +9 Sättigung,
-  Regrowth ≈ 14 Tage; Renderer-Punkte, HUD "Beeren", Save/Load-Roundtrip und Unit-Tests);
-  Phase 9 = manueller Stamms-Aufbau zwischen Menü und Simulation (`gui/setup.py`, WorldSetup):
-  4 Spalten Name | Geschlecht | Alter | Prompt + Anzahl-/Start-Zeile, deterministisch
-  vorausgefüllt; harte Grenzen erst bei Bestätigung (Name ≤ 8, Prompt via clip(), Alter geclampt
-  auf [5..70]); `Simulation.new_world(..., roster=None)` + `_spawn_from_roster`, Legacy-Autopfad
-  unverändert. Verifiziert: Unit-Suite grün, headless 600 Ticks stabil, GUI-Smoke geht sauber
-  Menü → Setup → Simulation (SDL dummy driver) und beendet sich ohne Fehler.
-- Phase 15 GUI-Fixes fertig & verifiziert (14.10.2026): Sidebar-Vitals ohne Überdeckung (vitals_bar_geometry, eigener Zeilenschritt pro HP/STA/HUNGER-Balken, Rendering geclampt am Sidebar-Rand; redundante Prompt-Anzeige entfernt), Setup-Scroll (Mausrad mit Clamping + Auto-Scroll bei Pfeil-/TAB-Navigation + Maus-Hit-Test mit Scroll-Versatz) und zweistufiger Prompt-Editor (Namensliste -> großes Eingabefeld pro Agent, Wheel/PAGEUP-PAGEDOWN/Pfeil-Scroll geclampt; ESC: Editor->Liste, Liste->schließen). Zusätzlich pygame-Versionssicherheit hergestellt: Rect.move() statt Rect+tuple und defensive unicode-Lesung in setup.py (klassisches pygame 2.6.0 und pygame-ce); drei dazugehörige Unit-Tests korrigiert. Suite 56/56 grün via `nix run .#default -- -m unittest discover -s tests` (Python 3.12.7, pygame 2.6.0); Doku README.md + STRUCTURE.md aktualisiert; Simulation/Weltzustand/Save-Format unverändert. (Fallen: `"".isprintable()` ist Python-semantisch True – reine Navigations-Tasten ohne unicode-Payload fallen dadurch in die Textedit-Sektion; daher explizite Leermengenprüfung + sichere Backspace-/Count-/Start-Row-Behandlung in setup.py.)
+## 5. Progress log
+- Phases 0–7 implemented; all files exist and are runnable.
+- Note on config values: The concrete numbers in `config.yaml` (among others berry yield/regrowth,
+  window size, LLM port) mirror the results of later test/balancing runs of the software;
+  older plan numbers are historical states from the implementation time and no longer current.
+- Final balancing: animal cap 12→26 (config.yaml + defaults), animal speeds down
+  (mammoth .3→.2, bear .4→.25, wolf .7→.45, triceratops .5→.3), hunt yield
+  +25→+30 satiety per hit, prey search radius in fallback 15→48 tiles,
+  rest condition hunger≥60→hunger≥80 (hunting is not interrupted),
+  starting herd 4→8 animals. Result: tribe stable over 3000 ticks (7–9 of ≤10
+  survive, no extinction), animal population constantly at the cap.
+- Bug fixes GUI/LLM: menu got ENTER/KP_ENTER/SPACE as confirmation keys
+  (previously mouse only) – without them starting via keyboard was impossible;
+  LLMClient got an offline latch (`_offline`): after one complete timeout
+  all further calls return `None` immediately → the simulation never blocks again,
+  the fallback message appears exactly once per process.
+- Verification: unittest suite green (T=0); headless `python -m application --headless
+  N --no-llm` stable; GUI E2E with SDL_VIDEODRIVER=dummy: ENTER starts the simulation,
+  autosave writes a valid world_1.json (tick 600), QUIT exits cleanly.
+- Test environment: ./tmp/venv (Python 3.14 via Nix + pygame-ce); smoke/debug scripts
+  in ./tmp/gui_smoke.py, ./tmp/dbg.py, ./tmp/check_save.py – part of the tmp cleanup (P7.4).
+- Phases 8 & 9 implemented and verified (11.10.2026): Phase 8 = explicit berry patches
+  (`worlds.gather.*` deterministic in world generation, ~14 bushes; harvest +9 satiety,
+  regrowth ≈ 14 days; renderer points, HUD "Berries", save/load roundtrip and unit tests);
+  Phase 9 = manual tribe setup between menu and simulation (`gui/setup.py`, WorldSetup):
+  4 columns Name | Gender | Age | Prompt + count/start row, deterministically
+  pre-filled; hard limits only on confirmation (name ≤ 8, prompt via clip(), age clamped
+  to [5..70]); `Simulation.new_world(..., roster=None)` + `_spawn_from_roster`, legacy auto path
+  unchanged. Verified: unit suite green, headless 600 ticks stable, GUI smoke goes cleanly
+  menu → setup → simulation (SDL dummy driver) and exits without errors.
+- Phase 15 GUI fixes done & verified (14.10.2026): sidebar vitals without overlap (vitals_bar_geometry, own line step per HP/STA/HUNGER bar, rendering clamped at the sidebar edge; redundant prompt display removed), setup scroll (mouse wheel with clamping + auto-scroll on arrow/TAB navigation + mouse hit test with scroll offset) and two-stage prompt editor (name list -> large input field per agent, wheel/PAGEUP-PAGEDOWN/arrow scroll clamped; ESC: editor->list, list->close). Additionally made pygame version-safe: Rect.move() instead of Rect+tuple and defensive unicode reading in setup.py (classic pygame 2.6.0 and pygame-ce); three related unit tests fixed. Suite 56/56 green via `nix run .#default -- -m unittest discover -s tests` (Python 3.12.7, pygame 2.6.0); docs README.md + STRUCTURE.md updated; simulation/world state/save format unchanged. (Pitfall: `"".isprintable()` is True in Python semantics – pure navigation keys without a unicode payload would fall into the text-edit section by that; therefore explicit emptiness check + safe backspace/count/start-row handling in setup.py.)
 
-## 6. Phase 8 – Beeren sammeln + Fischen (abgeschlossen, inkl. ehemals optionalem Fischfang)
-- [x] P8.1 Ist-Analyse: `gather` existiert bereits als Aktion (+4 Sättigung/Tick auf
-      Gras/Wald, Fallback zielt auf Wald-Tiles im Radius ~8); Grundfunktion erfüllt die
-      Anforderung "Essen ohne jagen" aus INSTRUCTIONS.md.
-- [x] P8.2 (Empfohlen) Explizite Beerensäume: prozedural deterministisch auf
-      Wald-/Gras-Tiles, Menge pro Tile + Nachwuchs nach N Ticks; Config-Bereich
-      `worlds.gather.*` (historisch zum Implementierungszeitpunkt max_menge=5, ertrag
-      +9 Sättigung pro Sammeln, regrow_ticks ≈ 14 Tage); ohne Beeren kleiner flacher
-      Bonus (+2 statt +4). Die Werte wurden später in Test-/Balancing-Läufen angepasst;
-      aktueller Stand in config.yaml: berry_count=14, max_amount=6, gather_yield_hunger=8.0,
-      regrow_ticks=48 (= 2 Sim-Tage), flat_gather_bonus=2.0.
-- [x] P8.3 Fallback bevorzugt Beerensäume; Renderer zeichnet Beeren-Punkte auf den
-      Tile-Kacheln; HUD Welt-Leiste zeigt "Beeren: N"; Save/Load-Roundtrip + Unit-Tests
-      (Ernte, Nachwuchs, Determinismus).
-- [x] P8.4 Headless-Revalidierung 600 Ticks nach Balancierung (Sammel-Faktor ist
-      Stabilitätsstütze gegen Verhungern); 3000-Tick-Stabilität bereits Phase 7 belegt.
-- [x] P8.5 Fischen an der Wasserfläche als zweite Nahrungsquelle – inzwischen umgesetzt
-      (Commit 96dca5b, "Fischfang als neue Nahrungsquelle"): Fisch-Typ im Tierregelsystem
-      (`animals/`, aquatisch, driftet im See), Aktion `fish` in `_step_agent` mit
-      Cooldown/Erfolgschance über Config-Bereich `agents.fishing.*`, HUD-Zeile "Fish: N",
-      Fallback-Auswahl und eigene FishingTests-Suite (Spawn nur im Wasser, Drift/Flucht,
-      Hunger-Wiederherstellung, Cooldown). Damit ist das INSTRUCTIONS.md-Beispiel
-      "Beeren oder Fische" vollständig abgedeckt.
+## 6. Phase 8 – Berry gathering + fishing (completed, incl. the formerly optional fishing)
+- [x] P8.1 Status analysis: `gather` already exists as an action (+4 satiety/tick on
+      grass/forest, fallback targets forest tiles in radius ~8); the basic function fulfils
+      the "food without hunting" requirement from INSTRUCTIONS.md.
+- [x] P8.2 (Recommended) Explicit berry patches: procedurally deterministic on
+      forest/grass tiles, amount per tile + regrowth after N ticks; config section
+      `worlds.gather.*` (historically at implementation time max_menge=5, yield
+      +9 satiety per gather, regrow_ticks ≈ 14 days); without berries a smaller flat
+      bonus (+2 instead of +4). The values were later adjusted in test/balancing runs;
+      current state in config.yaml: berry_count=14, max_amount=6, gather_yield_hunger=8.0,
+      regrow_ticks=48 (= 2 sim-days), flat_gather_bonus=2.0.
+- [x] P8.3 Fallback prefers berry patches; renderer draws berry points on the
+      tiles; HUD world bar shows "Berries: N"; save/load roundtrip + unit tests
+      (harvest, regrowth, determinism).
+- [x] P8.4 Headless re-validation 600 ticks after balancing (the gathering factor is a
+      stability prop against starving); 3000-tick stability already proven in Phase 7.
+- [x] P8.5 Fishing at the water as a second food source – implemented in the meantime
+      (commit 96dca5b, "fishing as a new food source"): fish type in the animal rules system
+      (`animals/`, aquatic, drifts in the lake), action `fish` in `_step_agent` with
+      cooldown/success chance via config section `agents.fishing.*`, HUD line "Fish: N",
+      fallback selection and a dedicated FishingTests suite (spawn only in water, drift/flee,
+      hunger recovery, cooldown). This fully covers the INSTRUCTIONS.md example
+      "berries or fish".
 
-**Status Phase 8:** Abgeschlossen – inkl. des ehemals optionalen Fischfangs (P8.5).
+**Status Phase 8:** Completed – incl. the formerly optional fishing (P8.5).
 
-## 7. Phase 9 – Manuelle Stamms-Erstellung im Menü (vom Nutzer angefordert)
-- [x] P9.1 Anforderungsaufnahme: Anzahl + je Agent Name/Geschlecht/**Alter**/Prompt händisch,
-      mit vorausgefüllten Vorschlägen; betrifft beide Erstellungs-Pfade
-      ("Neue Welt" und explizites "Ueberschreiben"), nicht Laden. Final bestätigt vom Nutzer
-      (09.10.2026): Alter wird ebenfalls selbst eingegeben, Setup gilt für beide Erstellungs-
-      Pfade, 100-Zeichen-Prompt-Hardcap bleibt in Kraft.
-- [x] P9.2 Neues Modul `application/gui/setup.py` (Klasse WorldSetup) + GUI-State
-      "setup" in `gui/app.py` zwischen Menü und Sim.
-- [x] P9.3 Vorschläge ("voreingetragen"): pro Index i Geschlecht alternierend M/F,
-      Name/Eigenschaft via LLM (`make_character`) wenn Endpunkt online, sonst
-      deterministisch per Slot-Saatgut (fallback `pick_character`); Alter wird mit 16–34
-      vorgeschlagen und ist wie alle Felder frei editierbar; Prompt-Vorfüllung via
-      `make_initial_prompt(name, alter, geschlecht, eigenschaft, cap)` – Name/Geschlecht/
-      Alter/Prompt sind vier unabhängig handbearbeitbare Felder (keine Auto-Sync).
-- [x] P9.4 Eingabe-UX: Zeilen mit Spalten Name | Geschlecht | Alter | Prompt (+ Anzahl-Zeile
-      und Start-Zeile); Zeilennavigation (Pfeile/Tab/Mausklick aktiviert Feld), Texteingabe
-      über KEYDOWN-Unicode + Backspace, M/F-Umschalten im Geschlechtsfeld, Zifferneingabe
-      fürs Alter; +- für Anzahl (1..max_agents_per_world; editierte Felder bleiben beim
-      Vergrößern erhalten, neue Zeilen bekommen frische Vorschläge); harte Grenzen bei
-      Bestätigung: Name ≤ 8 Zeichen, Prompt ≤ init_max_chars via clip(), Alter geclampt auf
-      [agents.age.child_until_years .. agents.age.death_age_limit] (5..70 aus config.yaml),
-      Anzeige "n/max" je Feld in der Hinweisleiste; ENTER auf Start-Zeile = bestätigen,
-      ESC = zurück zum Menü.
+## 7. Phase 9 – Manual tribe creation in the menu (requested by the user)
+- [x] P9.1 Requirement intake: count + per agent name/gender/**age**/prompt manually,
+      with pre-filled suggestions; affects both creation paths
+      ("new world" and explicit "overwrite"), not load. Finally confirmed by the user
+      (09.10.2026): age is also entered manually, setup applies to both creation
+      paths, the 100-character prompt hard cap remains in force.
+- [x] P9.2 New module `application/gui/setup.py` (class WorldSetup) + GUI state
+      "setup" in `gui/app.py` between menu and sim.
+- [x] P9.3 Suggestions ("pre-registered"): per index i alternating gender M/F,
+      name/trait via LLM (`make_character`) if the endpoint is online, otherwise
+      deterministically via slot seed (fallback `pick_character`); age is suggested as 16–34
+      and is freely editable like all fields; prompt pre-fill via
+      `make_initial_prompt(name, age, gender, trait, cap)` – name/gender/
+      age/prompt are four independently hand-editable fields (no auto-sync).
+- [x] P9.4 Input UX: rows with columns Name | Gender | Age | Prompt (+ count row
+      and start row); row navigation (arrows/TAB/mouse click activates field), text input
+      via KEYDOWN unicode + backspace, M/F toggle in the gender field, digit input
+      for age; +- for count (1..max_agents_per_world; edited fields are kept when
+      enlarging, new rows get fresh suggestions); hard limits on
+      confirmation: name ≤ 8 chars, prompt ≤ init_max_chars via clip(), age clamped to
+      [agents.age.child_until_years .. agents.age.death_age_limit] (5..70 from config.yaml),
+      display "n/max" per field in the hint line; ENTER on start row = confirm,
+      ESC = back to menu.
 - [x] P9.5 `Simulation.new_world(..., roster=None)` + `_spawn_from_roster(roster)`:
-      exakt die eingegebenen Agenten (Name/Geschlecht/Prompt/Alter), Höhlen-Spots und
-      Story-/Cooldown-Staggering wie bisher; Alter wird aus der Roster-Spec direkt in
-      `age_ticks` (per_year-Umrechnung) überführt statt `rng.uniform(16, 34)` – das Clamping
-      auf [5..70] erfolgt im Setup vor dem Spawn, die Sim-Regeln bleiben unangefochten;
-      Legacy-Autopfad bleibt unverändert (Headless & Backward-Kompatibilität).
-- [x] P9.6 Unit-Tests: Roster-Spawn respektiert Anzahl/Namen/Geschlechter/Age/Prompts,
-      Clamping der Alter-Grenzen greift; bestehende Suite tangiert nicht.
-- [x] P9.7 Doku: STRUCTURE.md (setup.py-Eintrag), Planstatus, Headless-Sanitylauf
-      über neuen Roster-Pfad ohne Regression prüfen.
+      exactly the entered agents (name/gender/prompt/age), cave spots and
+      story/cooldown staggering as before; age is transferred directly from the roster spec into
+      `age_ticks` (per_year conversion) instead of `rng.uniform(16, 34)` – the clamping
+      to [5..70] happens in the setup before the spawn, the sim rules remain untouched;
+      the legacy auto path remains unchanged (headless & backward compatibility).
+- [x] P9.6 Unit tests: roster spawn respects count/names/genders/ages/prompts,
+      age-limit clamping kicks in; existing suite unaffected.
+- [x] P9.7 Docs: STRUCTURE.md (setup.py entry), plan status, headless sanity run
+      over the new roster path to check for no regression.
 
-**Status Phase 9:** Implementiert & verifiziert (11.10.2026) – siehe Fortschrittsprotokoll.
+**Status Phase 9:** Implemented & verified (11.10.2026) – see progress log.
 
-## 8. Phase 10 – INSTRUCTIONS-Abgleich: Konversationen & Laufzeit-Prompt-Edit (11.10.2026)
-Systematischer Abgleich von `INSTRUCTIONS.md` mit der Implementierung; alle übrigen Punkte
-(NixOS/flake + install.sh, zentrale Config inkl. LLM-Endpunkt und konfigurierbarer Tickrate,
-Höhlenstart, 3 Save-Slots, max. 10 Agenten, prozedurale Tiere/Wetter ohne KI, Fortpflanzung
-Mann+Frau bei < 10 Mitgliedern mit parametrierbaren Schwellwerten, Essen ohne Jagen via Beeren,
-Attribute + persistentes Profil, Init-Prompt ≤ 100 Zeichen inkl. manuell erstellbarem Roster mit
-Vorschlägen (Phase 9), Sim-seitige Prompt-Anpassung, Menü/Agenten-Status/Welt-Infos/Top-Down)
-sind bereits erfüllt. Zwei echte Lücken wurden geschlossen:
-- [x] P10.1 Gap-Analyse INSTRUCTIONS.md vs. Code; fehlende Punkte identifiziert: inter-agentliche
-      Konversationen mit Sprechblasen (§3 "Konversationen") und nutzerseitige Prompt-Anpassung zur
-      Laufzeit (zweiter Halbsatz von §3 "Laufzeit-Anpassung"). Fischen wurde damals bewusst als
-      optional zurückgestellt (P8.5), da das Anforderungsbeispiel "z.B. Sammeln von Beeren oder
-      Fischen" durch die Beeren bereits erfüllt ist – umgesetzt wurde es später in Commit
-      `96dca5b` (12.10.2026), siehe Phase 8.
-- [x] P10.2 `simulation/conversations.py`: max. ein Agenten-Paar pro Tick innerhalb konfigurierbarer
-      Manhattan-Distanz, Wahrscheinlichkeit/Cooldown/Bubble-Dauer via neuem Config-Bereich
-      `agents.conversation.*` (config.yaml + Defaults); deterministische Dialog-Pools über den seeded
-      world-rng (reprozierbar je Seed), optional LLM-generierte Zeilen (`use_llm`, neue Methode
-      `LLMClient.conversation_line` mit Strict-JSON-Vertrag und graceful Fallback); Bubble-State ist
-      transient am Agenten und wird bewusst nicht serialisiert.
-- [x] P10.3 Renderer: Sprechblasen über sprechenden Agenten (Transparenz-Surface, Zeilenumbruch,
-      Sichtfenster `bubble_ticks`), `draw_world(..., font=None)` rückwärts-kompatibel.
-- [x] P10.4 GUI: `gui/prompt_editor.py` (Klasse PromptEditor) via Taste E im Sim-State; Simulation
-      pausiert während der Bearbeitung; Live-Schreibzugriff auf `agent.prompt` mit clip()-Hardcap pro
-      Tastenschlag (nie länger als init_max_chars); ESC/ENTER schließt, Änderungen sind sofort Teil des
-      Weltzustands und reisen mit Autosaves.
-- [x] P10.5 Verifikation: neue Unit-Tests (Konversation-Determinismus + Cooldown; Editor-Cap &
-      Live-Edition) laufen grün; GUI-Smoke über kompletten Pfad inkl. Editor-Pause (Menü → Setup → Sim
-      → E → ESC → QUIT). Headless-A/B-Lauf (Konversation an/aus): identisches Überlebensverhalten der
-      Population → die Phase-10-Änderungen verändern die Survival-Balance nicht. Getrennt festgestellt:
-      Beim deterministischen Seed "headless"/Slot 0 stirbt der Stamm durch Tierattacken bereits um
-      Tick ~1250 aus (vorbestehende Balancierungseigenschaft, keine Phase-10-Wirkung) – als offener
-      Punkt dokumentiert, da INSTRUCTIONS.md kein Überlebensziel verlangt. STRUCTURE.md + Plan aktualisiert.
+## 8. Phase 10 – INSTRUCTIONS reconciliation: conversations & runtime prompt edit (11.10.2026)
+Systematic reconciliation of `INSTRUCTIONS.md` with the implementation; all remaining points
+(NixOS/flake + install.sh, central config incl. LLM endpoint and configurable tick rate,
+cave start, 3 save slots, max. 10 agents, procedural animals/weather without AI, reproduction
+man+woman at < 10 members with parameterizable thresholds, food without hunting via berries,
+attributes + persistent profile, init prompt ≤ 100 chars incl. manually creatable roster with
+suggestions (Phase 9), sim-side prompt adaptation, menu/agent status/world info/top-down)
+are already fulfilled. Two real gaps were closed:
+- [x] P10.1 Gap analysis INSTRUCTIONS.md vs. code; missing points identified: inter-agent
+      conversations with speech bubbles (§3 "Conversations") and user-side prompt adaptation at
+      runtime (second half of §3 "Runtime adaptation"). Fishing was deliberately left
+      optional at that time (P8.5), because the requirement example "e.g. gathering berries or
+      fish" is already fulfilled by berries – it was implemented later in commit
+      `96dca5b` (12.10.2026), see Phase 8.
+- [x] P10.2 `simulation/conversations.py`: max. one agent pair per tick within configurable
+      Manhattan distance, probability/cooldown/bubble duration via new config section
+      `agents.conversation.*` (config.yaml + defaults); deterministic dialog pools over the seeded
+      world-rng (reproducible per seed), optionally LLM-generated lines (`use_llm`, new method
+      `LLMClient.conversation_line` with strict-JSON contract and graceful fallback); bubble state is
+      transient on the agent and deliberately not serialized.
+- [x] P10.3 Renderer: speech bubbles over speaking agents (transparency surface, line wrap,
+      visibility window `bubble_ticks`), `draw_world(..., font=None)` backward compatible.
+- [x] P10.4 GUI: `gui/prompt_editor.py` (class PromptEditor) via key E in the sim state; the simulation
+      pauses during editing; live write access to `agent.prompt` with clip() hard cap per
+      keystroke (never longer than init_max_chars); ESC/ENTER closes, changes are immediately part of
+      the world state and travel with autosaves.
+- [x] P10.5 Verification: new unit tests (conversation determinism + cooldown; editor cap &
+      live editing) run green; GUI smoke over the complete path incl. editor pause (menu → setup → sim
+      → E → ESC → QUIT). Headless A/B run (conversation on/off): identical survival behavior of the
+      population → the Phase-10 changes do not alter the survival balance. Stated separately:
+      with the deterministic seed "headless"/slot 0 the tribe dies out through animal attacks already
+      around tick ~1250 (pre-existing balancing property, no Phase-10 effect) – documented as an open
+      point because INSTRUCTIONS.md demands no survival goal. STRUCTURE.md + plan updated.
 
-## 9. Phase 11 – LLM-Pacing & Debug-Output (12.10.2026)
-Ziel: Request-Pile-up beim LM-Studio-Endpunkt vermeiden und rohe LLM-Antworten im Terminal debuggen.
-- [x] P11.1 `llm.decisions_per_tick` (Default 1, Config-Editor Bereich 1–32): pro Tick maximal N
-      LLM-Netzwerk-Calls; aufgeschobene Agents behalten ihren letzten Plan und entscheiden im
-      nächsten Tick (kein Stau von Requests am Endpunkt).
-- [x] P11.2 Timeout Default 8 s → 30 s (`config.yaml` + Defaults); `LLMClient._last_raw_text` hält die
-      rohe Modell-Antwort bereit (vor jedem Versuch neu initialisiert – kein Stale-Leak zwischen Agents).
-- [x] P11.3 CLI-Flag `--debug-llm` (GUI und headless): druckt `[LLM-Debug] <Name>: <rohe Antwort> -> <Action>`
-      je fälligem Agent auf stdout; Flag wird an Simulation/GUI durchgereicht (`gui/app.py run(cfg, llm_debug)`).
-- [x] P11.4 Tests: neue `LLMPacingDebugTests` (Budget limitiert Calls/Tick, Config-Override greift live,
-      Debug-Flag druckt die rohe Antwort je Agent via stdout-Capture); Suite 32 → 35 Tests, alle grün.
-- [x] P11.5 LIVE-VERIFIKATION GELUNGEN (12.10.2026) via `nix run .#application -- --headless 4 --debug-llm`
-      (die Nix-Derivation läuft in einem eigenen Namespace, dort auflösbar; direkter Shell/Python-Zugriff
-      auf den Workspace ist durch das FS-Overlay gestört: Name-Lookups auf älteren Inodes → ENOENT).
-      Output bestätigt: [LLM-Debug]-Zeilen je fälligem Agent im Format "[LLM-Debug] <Name>: <raw> -> <action>",
-      Tick-Budget greift live (Kaya tick 1, Grog verschoben auf späteren Tick), "(no reply from LLM)" bei
-      nicht laufendem LM-Studio. Danach: Commit nach Nutzer-Bestätigung + tmp/-Cleanup.
+## 9. Phase 11 – LLM pacing & debug output (12.10.2026)
+Goal: avoid request pile-up at the LM-Studio endpoint and debug raw LLM answers in the terminal.
+- [x] P11.1 `llm.decisions_per_tick` (default 1, config editor range 1–32): max N
+      LLM network calls per tick; postponed agents keep their last plan and decide in
+      the next tick (no queue of requests at the endpoint).
+- [x] P11.2 Timeout default 8 s → 30 s (`config.yaml` + defaults); `LLMClient._last_raw_text` holds
+      the raw model answer (re-initialized before every attempt – no stale leak between agents).
+- [x] P11.3 CLI flag `--debug-llm` (GUI and headless): prints `[LLM-Debug] <name>: <raw answer> -> <action>`
+      per due agent to stdout; flag is passed through to simulation/GUI (`gui/app.py run(cfg, llm_debug)`).
+- [x] P11.4 Tests: new `LLMPacingDebugTests` (budget limits calls/tick, config override kicks in live,
+      debug flag prints the raw answer per agent via stdout capture); suite 32 → 35 tests, all green.
+- [x] P11.5 LIVE VERIFICATION SUCCEEDED (12.10.2026) via `nix run .#application -- --headless 4 --debug-llm`
+      (the Nix derivation runs in its own namespace, resolvable there; direct shell/Python access
+      to the workspace is disrupted by the FS overlay: name lookups on older inodes → ENOENT).
+      Output confirmed: [LLM-Debug] lines per due agent in the format "[LLM-Debug] <name>: <raw> -> <action>",
+      tick budget kicks in live (Kaya tick 1, Grog postponed to a later tick), "(no reply from LLM)" when
+      LM-Studio is not running. Afterwards: commit after user confirmation + tmp/ cleanup.
 
-## 10. Phase 12 – Pause-Menü (ESC) während der Simulation (12.10.2026)
-Ziel: ESC öffnet in der laufenden Sim ein Pause-Menü; das Ticking wird pausiert. Vom Menü aus:
-die Welt speichern und ins Hauptmenü zurückkehren, oder Prompts bearbeiten (alter Taste-E-Weg entfernt).
-- [x] P12.1 Neues Modul `gui/pause_menu.py` (`PauseMenu`, Tastenkonventionen wie `menu.py`):
-      Weiter / Welt speichern & Hauptmenü / Prompts der Cavemen bearbeiten; ESC=Weiter, ENTER/SPACE/Maus=Bestätigung.
-- [x] P12.2 `gui/app.py`: Escape-Routing ersetzt "ESC beendet die App"; Prompt-Editor nur noch vom
-      Pause-Menü erreichbar (Taste E entfernt); Ticking bei Editor UND Pause-Menü pausiert; speichern &
-      Hauptmenü speichert explizit (SaveError-freundlich) und kehrt zurück inkl. Slotliste-Auffrischung.
-- [x] P12.3 `gui/prompt_editor.py`: Docstring/Titel an den neuen Einstieg angepasst ("key E" entfernt).
-- [x] P12.4 Tests: neue PauseMenuTests (Navigation/Wrap, ENTER/SPACE/Maus, ESC=resume); Suite 35→38.
-      README-Tastentabelle/-Zähler und STRUCTURE.md (Baum + Ablauf) aktualisiert.
-- [x] P12.5 Verifikation: Unit-Suite grün (38 Tests, 0.85 s, Exit 0). WICHTIGER BEFUND:
-      `tests/test_core.py` Zeile 585 enthielt den Tippfehler `from cavmen.gui.pause_menu`
-      (ein 'e' fehlte – Rest des abgebrochenen letzten Jobs); dadurch war die Suite bei jedem
-      Start auf import-level rot. Fix: korrekt nach `application.gui...` (damals noch vor der
-      Paket-Umbenennung Cavemen → application, Commit 488d7aa). Da die Shell-Namespace-
-      Name-Lookups auf alten Inodes weiterhin ENOENT liefern, lief der Lauf über eine frische
-      Byte-identische Kopie in `./tmp/run` mit neu angelegtem `./tmp/venv` (Nix-Python 3.14.7 +
-      pygame-ce 2.5.8 via Store-pip). Committet als `ad2c766` (12.10.2026); das darauf folgende
-      tmp/-Cleanup ist mit P7.4 abgeschlossen.
+## 10. Phase 12 – Pause menu (ESC) during the simulation (12.10.2026)
+Goal: ESC opens a pause menu in the running sim; ticking is paused. From the menu:
+save the world and return to the main menu, or edit prompts (old key-E path removed).
+- [x] P12.1 New module `gui/pause_menu.py` (`PauseMenu`, key conventions like `menu.py`):
+      Resume / Save world & main menu / Edit the cavemen's prompts; ESC=resume, ENTER/SPACE/mouse=confirm.
+- [x] P12.2 `gui/app.py`: Escape routing replaces "ESC quits the app"; prompt editor only reachable from
+      the pause menu (key E removed); ticking paused for both editor AND pause menu; save &
+      main menu saves explicitly (SaveError-friendly) and returns incl. slot list refresh.
+- [x] P12.3 `gui/prompt_editor.py`: docstring/title adapted to the new entry point ("key E" removed).
+- [x] P12.4 Tests: new PauseMenuTests (navigation/wrap, ENTER/SPACE/mouse, ESC=resume); suite 35→38.
+      README key table/counter and STRUCTURE.md (tree + flow) updated.
+- [x] P12.5 Verification: unit suite green (38 tests, 0.85 s, exit 0). IMPORTANT FINDING:
+      `tests/test_core.py` line 585 contained the typo `from cavmen.gui.pause_menu`
+      (one 'e' missing – the rest of the aborted last job); because of that the suite was red on
+      import at every start. Fix: correctly to `application.gui...` (at that time still before the
+      package rename Cavemen → application, commit 488d7aa). Since the shell namespace
+      name lookups on old inodes still yield ENOENT, the run went over a fresh
+      byte-identical copy in `./tmp/run` with a newly created `./tmp/venv` (Nix Python 3.14.7 +
+      pygame-ce 2.5.8 via store pip). Committed as `ad2c766` (12.10.2026); the subsequent
+      tmp/ cleanup is closed with P7.4.
 
-## 11. Phase 13 – Konversationen: Info-Austausch über Nahrungsquellen (angefordert am 12.10.2026, abgeschlossen)
-Quelle: Nutzer-Ergänzung in INSTRUCTIONS.md §3 ("Konversationen"): "Sie sollen sich gegenseitig
-darüber informieren, wo es Nahrungsquellen gibt." (Tippfehler 'ifnromieren' wurde beim P12-Commit
-korrigiert.) Ziel: Sprechblasen enthalten echte Orts-Infos zu den vorhandenen Beerenbüschen statt nur
-allgemeiner Floskeln; deterministisch und offline-sicher wie der Rest der Konversations-Logik.
-Ist-Analyse (Stand 12.10.2026): `simulation/conversations.py` kennt drei Pools (_GENERIC_, _HUNGRY_ mit
-vager "berries around here!", _WEATHER_), Zeilen werden über einen pro-Tick seeded RNG (`{seed}-chat-{tick}`)
-gezogen; LLM-Option via `LLMClient.conversation_line(speaker, listener)` (Strict-JSON). Welt hält die
-Büsche in `world.berry_tiles: {(x, y): menge > 0}` (~14 Büsche aus `worlds.gather.berry_count`); Fischen/P8.5
-ist eine zweite potenzielle Nahrungsquelle für künftige Zeilen (inzwischen umgesetzt via Commit
-`96dca5b`, siehe Phase 8 – aktuelle Food-Hint-Zeilen nennen nur Beeren, Fisch-Hints offen).
-- [x] P13.1 Design festgelegt: Richtungsangabe (Himmelsricht-Wort) + Entfernung in Tiles; nächster Busch =
-      max Menge, bei Gleichstand geringste Manhattan-Distanz zu beiden Agenten, dann lexikographische
-      Tile-Reihenfolge (`_nearest_food_source`, deterministisch je Seed); Trigger: Speaker oder Listener mit
-      Hunger > `food_hint_hunger_below` (Default 55) und Chance `food_hint_chance` (0.35); kein Busch im Radius
-      → Fallback auf bestehende Pools; Radius `food_radius_tiles` = 24 (<=0 deaktiviert).
-- [x] P13.2 Implementierung in `conversations.py`: `_nearest_food_source()` + `_direction_from()` (Himmelsricht-Wort) +
-      `_food_hint_line()`, als bevorzugte Auswahl vor den bestehenden Zeilenpools; Config-Keys in `config.yaml`
-      und Default in `application/config.py`; deterministische Zeile, LLM-unabhängig.
-- [x] P13.3 Optionaler LLM-Pfad: `LLMClient.conversation_line(..., bush_context)` – bei `use_llm=true` wird der
-      Buschkontext (Relativposition) als zusätzliche Prompt-Zeile übergeben; Strict-JSON-Vertrag und
-      Fallback auf die deterministische Hint-Zeile bleiben unverändert.
-- [x] P13.4 Tests: Unit-Tests für `_direction_from`, `_nearest_food_source` (Determinismus je Seed, Radius-
-      Einhaltungen, Gleichstandstiebreak), Hint-Zeilen (Format/Hunger-Schwelle) + A/B-Verifizierung: Conversation ON
-      vs OFF über 600 Ticks → identische Weltzustände auf allen Sample-Punkten (Seeds 0–8, inkl. Seeds mit
-      überlebendem Stamm; Sprechblasen sind reine Anzeige).
-- [x] P13.5 Doku (STRUCTURE.md + Plan); Commit nach Nutzer-Bestätigung: `7ba5e4a`
-      – "Phase 13 – Konversationen teilen Nahrungsquellen-Infos";
-      der zugehörige Wetter-Regressions-Fix wurde separat in Commit `c70cbeb` (14.10.2026) nachgezogen.
+## 11. Phase 13 – Conversations: info exchange about food sources (requested on 12.10.2026, completed)
+Source: user supplement in INSTRUCTIONS.md §3 ("Conversations"): "They shall inform each
+other about where food sources are." (The typo 'ifnromieren' was fixed in the P12 commit.)
+Goal: speech bubbles contain real location info about the existing berry bushes instead of only
+general phrases; deterministic and offline-safe like the rest of the conversation logic.
+Status analysis (state 12.10.2026): `simulation/conversations.py` knows three pools (_GENERIC_, _HUNGRY_ with
+the vague "berries around here!", _WEATHER_), lines are drawn over a per-tick seeded RNG (`{seed}-chat-{tick}`);
+LLM option via `LLMClient.conversation_line(speaker, listener)` (strict JSON). The world holds the
+bushes in `world.berry_tiles: {(x, y): amount > 0}` (~14 bushes from `worlds.gather.berry_count`); fishing/P8.5
+is a second potential food source for future lines (implemented in the meantime via commit
+`96dca5b`, see Phase 8 – the current food hint lines only mention berries, fish hints open).
+- [x] P13.1 Design settled: direction (compass word) + distance in tiles; nearest bush =
+      max amount, on a tie smallest Manhattan distance to both agents, then lexicographic
+      tile order (`_nearest_food_source`, deterministic per seed); trigger: speaker or listener with
+      hunger > `food_hint_hunger_below` (default 55) and chance `food_hint_chance` (0.35); no bush in radius
+      → fallback to existing pools; radius `food_radius_tiles` = 24 (<=0 disables).
+- [x] P13.2 Implementation in `conversations.py`: `_nearest_food_source()` + `_direction_from()` (compass word) +
+      `_food_hint_line()`, as the preferred selection over the existing line pools; config keys in `config.yaml`
+      and default in `application/config.py`; deterministic line, LLM-independent.
+- [x] P13.3 Optional LLM path: `LLMClient.conversation_line(..., bush_context)` – when `use_llm=true` the
+      bush context (relative position) is passed as an additional prompt line; the strict-JSON contract and
+      the fallback to the deterministic hint line remain unchanged.
+- [x] P13.4 Tests: unit tests for `_direction_from`, `_nearest_food_source` (determinism per seed, radius
+      compliance, tie-breaks), hint lines (format/hunger threshold) + A/B verification: conversation ON
+      vs OFF over 600 ticks → identical world states at all sample points (seeds 0–8, incl. seeds with
+      a surviving tribe; speech bubbles are pure display).
+- [x] P13.5 Docs (STRUCTURE.md + plan); commit after user confirmation: `7ba5e4a`
+      – "Phase 13 – conversations share food source info";
+      the related weather regression fix was pulled separately in commit `c70cbeb` (14.10.2026).
 
-**Status Phase 13:** Abgeschlossen am 12.10.2026, Unit-Tests grün, A/B-Lauf bestätigt Nicht-Einfluss auf
-Regeln/Weltzustand; Committet als `7ba5e4a` (Commit-Datum laut Git-Historie 14.10.2026). **Zusatzbefund während der Verifikation (außerhalb des P13-Spektrums):** `_pick_weather` in
-`rules.py` fehlte seit Commit `96dca5b` die `break`-Anweisung nach dem gewichteten Roll – dadurch landete jeder
-Wetter-Roll auf dem letzten Konfig-State ("storm") und das Wetter stand permanent, was zu frühem Verhungern des
-Stamms in Headless-Läufen führte. Behoben durch Wiederherstellung der `break` (Original-Verhalten von Commit
-`0526b8a`, identisch zur Referenzimplementierung `Weather.step`) + neuer Regressionstest
+**Status Phase 13:** Completed on 12.10.2026, unit tests green, A/B run confirms no effect on
+rules/world state; committed as `7ba5e4a` (commit date per git history 14.10.2026). **Additional finding during verification (outside the P13 scope):** `_pick_weather` in
+`rules.py` was missing the `break` statement after the weighted roll since commit `96dca5b` – thereby every
+weather roll landed on the last config state ("storm") and the weather stood permanently, which led to early starving of
+the tribe in headless runs. Fixed by restoring the `break` (original behavior of commit
+`0526b8a`, identical to the reference implementation `Weather.step`) + a new regression test
 `test_weather_state_machine_cycles_across_states` in `tests/test_core.py`.
 
-## 12. Phase 14 – Weltinfos-Panel links neben dem Canvas (angefordert am 12.10.2026, abgeschlossen am 14.10.2026)
-Anforderung: "Die Anzeige der Weltinformationen soll links neben dem Canvas platziert werden, in dem die
-Welt angezeigt wird, um Lesbarkeit zu steigern." Ist-Analyse: aktuell zeichnen `gui/hud.py::draw_top_bar`
-(eine einzelne Zeile oben über/durch das Canvas: Tag/Wetter/Stamm/Tiere/Fische/Beeren) und `draw_panel`
-(das Agenten-Panel) in die Bildfläche; Fenster-Geometrie kommt aus `gui/app.py`.
-- [x] P14.1 Layout-Design: feste linke Spalte (z. B. 260–300 px) außerhalb des Welt-Renders für die
-      Weltinfos, zeilenweise statt als einzelne kompakte Zeile (bessere Lesbarkeit); Canvas-Offset in
-      `renderer.py`/`app.py` entsprechend verschieben und Fensterbreite anpassen; Agenten-Panel bleibt
-      rechts unten im Viewport, es sei denn, du möchtest es ebenfalls links – Entscheidung bei P14.1.
-- [x] P14.2 Implementierung: `gui/hud.py` (neue/separierte `draw_side_panel` + Umzug der Top-Bar-Inhalte),
-      Geometrie in `gui/app.py`, Renderer-Koordinatenversatz; Kamera-Follow und Bubble-Sprites bleiben
-      unverändert relativ zum Welt-Viewport.
-- [x] P14.3 Verifikation: Unit-/Smoke-Test für die Layout-Fakten (Spalten-Breiten, keine Überlappung mit
-      dem Canvas), GUI-Smoke über den Dummy-Video-Treiber (Menü → Setup → Sim → ESC-Pause → QUIT); Suite
-      grün; Doku (README-Tasten/Ansicht + STRUCTURE.md) aktualisieren.
-- [x] P14.4 Commit nach Nutzer-Bestätigung: `6b7345e` (14.10.2026) – "Phase 14: fixed left sidebar for world info + canvas offset (offset_x)".
+## 12. Phase 14 – World info panel left of the canvas (requested on 12.10.2026, completed on 14.10.2026)
+Requirement: "The display of the world information shall be placed to the left of the canvas in which the
+world is displayed, to increase readability." Status analysis: currently `gui/hud.py::draw_top_bar`
+(a single line above/through the canvas: day/weather/tribe/animals/fish/berries) and `draw_panel`
+(the agent panel) draw into the image area; window geometry comes from `gui/app.py`.
+- [x] P14.1 Layout design: fixed left column (e.g. 260–300 px) outside the world render for the
+      world info, line-by-line instead of a single compact line (better readability); canvas offset in
+      `renderer.py`/`app.py` shifted accordingly and window width adapted; the agent panel stays
+      right-bottom in the viewport, unless you want it on the left too – decision at P14.1.
+- [x] P14.2 Implementation: `gui/hud.py` (new/separated `draw_side_panel` + migration of the top bar content),
+      geometry in `gui/app.py`, renderer coordinate offset; camera follow and bubble sprites remain
+      unchanged relative to the world viewport.
+- [x] P14.3 Verification: unit/smoke test for the layout facts (column widths, no overlap with
+      the canvas), GUI smoke over the dummy video driver (menu → setup → sim → ESC pause → QUIT); suite
+      green; docs (README keys/view + STRUCTURE.md) updated.
+- [x] P14.4 Commit after user confirmation: `6b7345e` (14.10.2026) – "Phase 14: fixed left sidebar for world info + canvas offset (offset_x)".
 
-**Status Phase 14:** Abgeschlossen am 14.10.2026. hud.py umgeschrieben: draw_top_bar/draw_panel ersetzt durch feste linke Sidebar (draw_side_panel: Weltinfos zeilenweise + Agent-Panel), Geometrie-Clamping via side_panel_width() (MIN_PANEL_W=120, Canvas ≥80 px); renderer.draw_world(..., offset_x) verschiebt den gesamten Welt-Viewport nach rechts; Breite aus gui.side_panel_w in config.yaml und application/config.py (damals noch cavmen/, Default 300 px). Verifikation: 3 neue Layout-Unit-Tests (SidePanelLayoutTests), Suite 48/48 grün, plus Headless-GUI-Smoke (SDL_VIDEODRIVER=dummy, ein voller Frame mit realer Simulation). Zusatzbefund: Tippfehler cavmen in Log-Strings von llm/client.py und in einem Test-Kommentar behoben.
-
-
-## 13. Phase 15 – GUI-Bugfixes & UX-Verbesserungen (angefordert am 14.10.2026)
-Anforderung: vier nutzerseitig sichtbare Defekte/UX-Schwächen in den bestehenden Screens
-beheben; Simulation, Weltzustand und Save-Format bleiben unverändert.
-Ist-Analyse (im Code verifiziert):
-- `gui/hud.py::_draw_agent_entries`: alle drei Vitals-Zeilen (HP/STA/HUNGER) werden auf
-  derselben y-Koordinate gezeichnet – die zuletzt gezeichnete Hunger-Leiste samt Label
-  überdeckt damit die HP-/Stamina-Leisten; der Balken-Start (x+46) kollidiert zusätzlich mit
-  dem breiteren "HUNGER"-Labeltext. → Einträge wurden durch die Überdeckung unlesbar.
-- Das Side-Panel zeigte zudem den Prompt des gewählten Cavemen ("Prompt:"-Abschnitt); das ist
-  redundant, weil der Prompt über Pause-Menü → modaler Laufzeit-Prompt-Editor steuerbar ist.
-- `gui/setup.py`: kein Handling dafür, wenn die Zeilenliste (Anzahl + 10 Agenten + Start-Zeile)
-  in die Fensterhöhe nicht mehr passt – untere Zeilen laufen aus dem Sichtbereich (kein Scroll).
-- `gui/prompt_editor.py`: alle Namen samt vollständigen Prompts auf einem Bildschirm ohne
-  individuelle Auswahl; lange Prompts übersteigen die Fensterhöhe ohne Scrollmöglichkeit.
-
-- [x] P15.1 Overlap-Fix Side-Panel (`hud.py`): jede HP/STA/HUNGER-Zeile erhält einen eigenen
-      vertikalen Schritt, der Statusbalken beginnt hinter dem breitesten Labeltext und wird
-      pro Zeile zentriert; zeichnen am unteren Sidebar-Rand geclampt → kein Eintrag deckt mehr
-      andere ab (reine Geometrie `vitals_bar_geometry()` unit-testbar).
-- [x] P15.2 Prompt-Anzeige aus dem Side-Panel entfernen (Steuerung läuft über das Pause-Menü);
-      "Life story" bleibt; Docstring von `hud.py` + STRUCTURE.md aktualisieren.
-- [x] P15.3 Listenoverflow im Dialog zur neuen Welt (`setup.py`): vertikales Scrollen der
-      Zeilenliste via Maus-Rad, Auto-Scroll auf das aktive Feld bei Pfeil-/TAB-Navigation,
-      Maus-Hit-Test mit Scroll-Versatz; Hinzeile um "Wheel=scroll" erweitert.
-- [x] P15.4 Zweistufiger Prompt-Editor (`prompt_editor.py`): Stufe 1 = reine Namensliste
-      (Pfeiltasten/Maus); Klick oder ENTER auf einen Namen öffnet Stufe 2: großes Eingabefeld
-      für genau diesen Agenten mit vollständigem, zeilenweise umgebrochenem Prompt; passt der
-      Inhalt nicht in die Fensterhöhe, vertikales Scrollen (Mausrad/PAGEUP-PAGEDOWN/Ober-Unter);
-      Live-Schreibzugriff mit clip()-Hardcap bleibt erhalten; ESC-Hierarchie: Editor → zurück zur
-      Namensliste, Liste → komplett schließen.
-- [x] P15.5 Verifikation: neue Unit-Tests (Vitals-Balken-Geometrie ohne Overlap, Setup-Scroll
-      Clamping/Auto-Scroll/Hit-Test mit Versatz, Zweistufen-Flow inkl. "Tipp nur im Editor",
-      Wheel-Clamp); komplette Suite grün; README + STRUCTURE.md aktualisieren.
-- [x] P15.6 Commit nach Nutzer-Bestätigung: `d0ad486` (14.10.2026) – "Phase 15: GUI-Fixes – Sidebar-Vitals ohne Overlap, Setup-Scroll, zweistufiger Prompt-Editor; pygame-Versionssicherheit (.move(), unicode-defensiv), isprintable('')-Fix; Doku + Tests aktualisiert (56/56 grün)".
-
-**Status Phase 15:** Abgeschlossen am 14.10.2026 – P15.1–P15.5 umgesetzt und verifiziert (Suite 56/56 grün; Details im Fortschrittsprotokoll); Committet als `d0ad486`.
+**Status Phase 14:** Completed on 14.10.2026. hud.py rewritten: draw_top_bar/draw_panel replaced by the fixed left sidebar (draw_side_panel: world info line-by-line + agent panel), geometry clamping via side_panel_width() (MIN_PANEL_W=120, canvas ≥80 px); renderer.draw_world(..., offset_x) shifts the entire world viewport to the right; width from gui.side_panel_w in config.yaml and application/config.py (at that time still cavmen/, default 300 px). Verification: 3 new layout unit tests (SidePanelLayoutTests), suite 48/48 green, plus headless GUI smoke (SDL_VIDEODRIVER=dummy, one full frame with a real simulation). Additional finding: typo cavmen in the log strings of llm/client.py and in a test comment fixed.
 
 
+## 13. Phase 15 – GUI bug fixes & UX improvements (requested on 14.10.2026)
+Requirement: fix four user-visible defects/UX weaknesses in the existing screens;
+simulation, world state and save format remain unchanged.
+Status analysis (verified in the code):
+- `gui/hud.py::_draw_agent_entries`: all three vitals lines (HP/STA/HUNGER) are drawn on
+  the same y coordinate – the last-drawn hunger bar including its label
+  thereby covers the HP/stamina bars; the bar start (x+46) additionally collides with
+  the wider "HUNGER" label text. → Entries were made unreadable by the overlap.
+- The side panel additionally showed the prompt of the selected caveman (the "Prompt:" section); that is
+  redundant, because the prompt is controllable via pause menu → modal runtime prompt editor.
+- `gui/setup.py`: no handling for when the row list (count + 10 agents + start row)
+  no longer fits into the window height – lower rows run out of the visible area (no scroll).
+- `gui/prompt_editor.py`: all names with their full prompts on one screen without
+  individual selection; long prompts exceed the window height without scroll option.
 
-## 16. Phase 16 – Seeding bei Welt-Erstellung (angefordert am 15.10.2026)
-Anforderung (INSTRUCTIONS.md §2 "Seeding"): beim Erstellen einer Welt soll ein Seed eingegeben werden können, um die Generierung konsistent/reproduzierbar zu machen – leichter testbar als jedes Mal eine neue zufällige Welt.
-Ist-Analyse: Die Welt-Generierung war bereits seed-basiert (`World(cfg, seed=...)`, deterministisch; fehlender Seed ⇒ frischer Zufallsseed), aber der User konnte den Seed nirgends eingeben – GUI-Setup und CLI erzeugten stets neue Zufallswelten.
-- [x] P16.1 `gui/setup.py`: neue editierbare **Seed-Zeile** (Zeilenindex 1) zwischen Anzahl- und Agenten-Zeilen; deterministisch pro Screen vorausgefüllt mit einem frischen Zufallswert (`random.randrange(1 << 30)`), sodass Schnellstart via ENTER sofort reproducible ist; Ziffern-Eingabe mit Backspace und hartem Cap auf max. 10 Stellen (passt sicher in `< 2**30`); leer/ungültig ⇒ `None` = frischer Zufallsseed wie bisher; `_confirm()` liefert zusätzlich `"seed"` (int|None).
-- [x] P16.2 `gui/app.py`: `_start_simulation(..., seed=...)` akzeptiert den Seed und leitet ihn an `Simulation.new_world` weiter (neue & überschriebene Welten); der Load-Pfad bleibt unverändert. Alle bestehenden Callsites in app.py mit Keyword-Argumenten aktualisiert.
-- [x] P16.3 CLI: neues Argument **`--seed N`** (`__main__.py`, `int`) für reproducible Welt-Erzeugung im Headless-/GUI-Modus – deterministische Reproduktion auch ohne GUI.
-- [x] P16.4 Beobachtbarkeit: Seed wird im Hauptmenü bei Load-Items angezeigt ("Load World 3 – <name> · Day X – Seed N"); dazu liefert `save_load.list_slots()` das gespeicherte `"seed"` aus dem Save (bereits via `World.to_dict` serialisiert, kein neues Save-Format).
-- [x] P16.5 Verifikation: 5 neue Unit-Tests (`Phase16SeedingTests`: Seed-Zeile + TAB-Reihenfolge, Ziffern-Cap/Backspace, Confirm-Parsing mit Fallback auf None, identische Simulation bei gleichem Seed für Tiles/Beeren/Stamm/Tiere inkl. Gegenprüfung mit anderem Seed, Menü-Anzeige des gespeicherten Seeds); bestehende Phase-15-Layout-/Navigationstests an die neue Zeilenanordnung angepasst (Start-Zeile jetzt `count + 2`). Suite **61/61 grün** via `nix run .#default -- -m unittest discover -s tests` (Python 3.12.7, pygame 2.6.0). Live-Check: zwei Headless-Läufe mit gleichem Seed byte-identisch, Lauf ohne Seed weicht ab. Doku README.md + STRUCTURE.md aktualisiert (Feature-Liste, CLI-Tabelle `--seed N`, Test-Zähler, Setup-/Headless-Beschreibungen).
+- [x] P15.1 Overlap fix side panel (`hud.py`): every HP/STA/HUNGER line gets its own
+      vertical step, the status bar starts behind the widest label text and is
+      centered per line; drawing clamped at the bottom sidebar edge → no entry covers
+      any other one anymore (pure geometry `vitals_bar_geometry()` unit-testable).
+- [x] P15.2 Remove the prompt display from the side panel (control runs via the pause menu);
+      "Life story" remains; docstring of `hud.py` + STRUCTURE.md updated.
+- [x] P15.3 List overflow in the new-world dialog (`setup.py`): vertical scrolling of
+      the row list via mouse wheel, auto-scroll to the active field on arrow/TAB navigation,
+      mouse hit test with scroll offset; hint line extended with "wheel=scroll".
+- [x] P15.4 Two-stage prompt editor (`prompt_editor.py`): stage 1 = pure name list
+      (arrow keys/mouse); click or ENTER on a name opens stage 2: large input field
+      for exactly this agent with the full, line-wrapped prompt; if the
+      content doesn't fit the window height, vertical scrolling (mouse wheel/PAGEUP-PAGEDOWN/up-down);
+      live write access with clip() hard cap is preserved; ESC hierarchy: editor → back to the
+      name list, list → close completely.
+- [x] P15.5 Verification: new unit tests (vitals bar geometry without overlap, setup scroll
+      clamping/auto-scroll/hit test with offset, two-stage flow incl. "typing only in the editor",
+      wheel clamp); complete suite green; README + STRUCTURE.md updated.
+- [x] P15.6 Commit after user confirmation: `d0ad486` (14.10.2026) – "Phase 15: GUI fixes – sidebar vitals without overlap, setup scroll, two-stage prompt editor; pygame version-safety (.move(), unicode-defensive), isprintable('') fix; docs + tests updated (56/56 green)".
 
-**Status Phase 16:** Abgeschlossen am 15.10.2026 – P16.1–P16.5 umgesetzt und verifiziert (Suite 61/61 grün, Live-Reproduzierbarkeit nachgewiesen); wartet auf Nutzer-Bestätigung zum Commit.
+**Status Phase 15:** Completed on 14.10.2026 – P15.1–P15.5 implemented and verified (suite 56/56 green; details in the progress log); committed as `d0ad486`.
 
-## 17. Phase 17 – Food Storage & Inventar je Caveman (INSTRUCTIONS.md §2 "Storage", angefordert am 15.10.2026)
-Anforderung: *Cavemen store leftover food in the cave; every food source generates an additional amount of food according to how dangerous it is to collect; limited inventory per caveman; deposit into the cave's infinite shared storage for everyone to consume; cavemen can also eat from their inventory and give food to others directly.*
 
-Ist-Analyse: Aktuell wird jede Nahrungsaktion sofort in Sättigung umgewandelt (`hunger_bonus` in `_step_agent`) – es existiert weder eine speicherbare Menge, kein persönliches Inventar noch ein gemeinsamer Höhlen-Speicher. Aktionswortschatz `{move, hunt, gather, fish, rest}` (LLM-Grammatik `llm/client.py`, deterministische Fallback-Regeln `llm/fallback.py`). HUD zeigt nur Vitals; Save-Format v1 kennt keine Storage-Keys → Legacy-Kompatibilität nötig.
 
-### 17a. Design (empfohlen – Verwertungsmodell vom Nutzer am 15.10.2026 bestätigt)
-**Einheitenmodell:** atomare Ganze "Food Units". Gesammelte Nahrung geht **erst in das persönliche Inventar**; Sättigung entsteht **nur durch die explizite `eat`-Aktion** (Voll-Inventar-Modell, Nutzerentscheidung 1/3). Jede erfolgreiche Nahrungsaktion erzeugt dabei `units_by_source` Einheiten – skaliert nach Sammelgefahr: Beeren=1 (niedrig), flaches Sammeln=1 (niedrig), Fischen=2 (mittel), Jagd=3 (hoch). Die bisherige **Sofort-Sättigung (`hunger_bonus`) wird dadurch ersetzt**, nicht ergänzt → netto weniger Sättigung pro Takt; Gegensteuerung über die Config-Knobs `units_by_source` / `eat_restore_per_unit` (siehe P17.7 Balance-Check), keine Codeänderungen nötig.
+## 16. Phase 16 – Seeding at world creation (requested on 15.10.2026)
+Requirement (INSTRUCTIONS.md §2 "Seeding"): when creating a world, a seed shall be enterable, in order to make generation consistent/reproducible – easier to test than a new random world every time.
+Status analysis: world generation was already seed-based (`World(cfg, seed=...)`, deterministic; missing seed ⇒ fresh random seed), but the user could not enter the seed anywhere – GUI setup and CLI always created new random worlds.
+- [x] P16.1 `gui/setup.py`: new editable **seed row** (row index 1) between count row and agent rows; deterministically pre-filled per screen with a fresh random value (`random.randrange(1 << 30)`), so quick start via ENTER is immediately reproducible; digit input with backspace and a hard cap of max. 10 places (fits safely in `< 2**30`); empty/invalid ⇒ `None` = fresh random seed as before; `_confirm()` additionally yields `"seed"` (int|None).
+- [x] P16.2 `gui/app.py`: `_start_simulation(..., seed=...)` accepts the seed and forwards it to `Simulation.new_world` (new & overwritten worlds); the load path remains unchanged. All existing callsites in app.py updated with keyword arguments.
+- [x] P16.3 CLI: new argument **`--seed N`** (`__main__.py`, `int`) for reproducible world generation in headless/GUI mode – deterministic reproduction also without GUI.
+- [x] P16.4 Observability: the seed is displayed in the main menu on load items ("Load World 3 – <name> · Day X – Seed N"); additionally `save_load.list_slots()` delivers the stored `"seed"` from the save (already serialized via `World.to_dict`, no new save format).
+- [x] P16.5 Verification: 5 new unit tests (`Phase16SeedingTests`: seed row + TAB order, digit cap/backspace, confirm parsing with fallback to None, identical simulation for the same seed for tiles/berries/tribe/animals incl. counter-check with another seed, menu display of the stored seeds); existing Phase-15 layout/navigation tests adapted to the new row arrangement (start row now `count + 2`). Suite **61/61 green** via `nix run .#default -- -m unittest discover -s tests` (Python 3.12.7, pygame 2.6.0). Live check: two headless runs with the same seed byte-identical, a run without seed deviates. Docs README.md + STRUCTURE.md updated (feature list, CLI table `--seed N`, test counter, setup/headless descriptions).
 
-**Konfiguration** – neuer Block `agents.storage` in config.yaml + Spiegel-Defaults in config.py (englische Kommentare, Erklärung Danger→Units):
+**Status Phase 16:** Completed on 15.10.2026 – P16.1–P16.5 implemented and verified (suite 61/61 green, live reproducibility demonstrated); awaiting user confirmation for the commit.
+
+## 17. Phase 17 – Food storage & inventory per caveman (INSTRUCTIONS.md §2 "Storage", requested on 15.10.2026)
+Requirement: *Cavemen store leftover food in the cave; every food source generates an additional amount of food according to how dangerous it is to collect; limited inventory per caveman; deposit into the cave's infinite shared storage for everyone to consume; cavemen can also eat from their inventory and give food to others directly.*
+
+Status analysis: Currently every food action is immediately converted into satiety (`hunger_bonus` in `_step_agent`) – there is neither a storable amount, nor a personal inventory, nor a shared cave storage. Action vocabulary `{move, hunt, gather, fish, rest}` (LLM grammar `llm/client.py`, deterministic fallback rules `llm/fallback.py`). HUD shows only vitals; save format v1 has no storage keys → legacy compatibility needed.
+
+### 17a. Design (recommended – utilization model confirmed by the user on 15.10.2026)
+**Unit model:** atomic integer "food units". Gathered food goes **first into the personal inventory**; satiety is created **only by the explicit `eat` action** (full inventory model, user decision 1/3). Every successful food action thereby generates `units_by_source` units – scaled by collection danger: berry=1 (low), flat gathering=1 (low), fishing=2 (medium), hunting=3 (high). The previous **immediate satiety (`hunger_bonus`) is thereby replaced**, not supplemented → net less satiety per tick; counter-steering via the config knobs `units_by_source` / `eat_restore_per_unit` (see P17.7 balance check), no code changes needed.
+
+**Configuration** – new block `agents.storage` in config.yaml + mirrored defaults in config.py (English comments, Danger→Units explanation):
 ```yaml
 agents:
   storage:                        # leftover-food storage & per-caveman inventory
@@ -368,30 +368,30 @@ agents:
       hunt: 3                     # high collection danger (any wounded/killed prey)
 ```
 
-**Neue Aktionen** (in `ACTIONS` von llm/client.py + Verb-Handling in `_step_agent`):
-- `eat`: 1 Einheit aus dem persönlichen Inventar ⇒ Hunger += eat_restore_per_unit. Bei leerem Inventar UND Caveman auf Höhlen-Tile: 1 Einheit aus dem geteilten `world.cave_storage` (shared, "for everyone"). Außerhalb der Höhle mit leeren Händen: no-op.
-- `deposit`: nur auf Höhlen-Tiles: gesamtes persönliches Inventar → `world.cave_storage`; gedrosselter Story-Eintrag ("stored N food in the cave").
-- `give`: 1 Einheit an den **nächstgelegenen** lebenden Caveman innerhalb give_radius (Gleichstand ⇒ hungerndster; Empfänger muss Inventarplatz haben); kein berechtigter Empfänger ⇒ no-op; kurze Story-Einträge bei beiden.
+**New actions** (in `ACTIONS` of llm/client.py + verb handling in `_step_agent`):
+- `eat`: 1 unit from the personal inventory ⇒ hunger += eat_restore_per_unit. With an empty inventory AND the caveman on a cave tile: 1 unit from the shared `world.cave_storage` (shared, "for everyone"). Outside the cave with empty hands: no-op.
+- `deposit`: only on cave tiles: entire personal inventory → `world.cave_storage`; throttled story entry ("stored N food in the cave").
+- `give`: 1 unit to the **nearest** living caveman within give_radius (tie ⇒ hungriest; the recipient must have inventory space); no eligible recipient ⇒ no-op; short story entries for both.
 
-**Weitere Regeln:**
-- Überlauf über das Inventar-Cap: wird nur in der Höhle automatisch deponiert, sonst verloren (deterministisch, dokumentiert).
-- Tod: Inventar eines verstorbenen Cavemen geht verloren (keine Vererbung in die Höhle – bewusst simpel).
-- Serialisierung: `inventory_units` (Agent) + `cave_storage` (World); Save-Version 1 → 2; Legacy-Saves ⇒ Default 0 via `.get()`, kein Migrations-Skript nötig.
+**Further rules:**
+- Overflow beyond the inventory cap: automatically deposited only in the cave, otherwise lost (deterministic, documented).
+- Death: the inventory of a deceased caveman is lost (no inheritance into the cave – deliberately simple).
+- Serialization: `inventory_units` (agent) + `cave_storage` (world); save version 1 → 2; legacy saves ⇒ default 0 via `.get()`, no migration script needed.
 
 ### 17b. Subtasks
-- [ ] P17.0 Offene Designentscheidungen mit dem Nutzer finalisieren (siehe 17c)
-- [ ] P17.1 State & Config: `agents/agent.py` (`inventory_units` inkl. to_dict/from_dict), `world/generation.py` (`cave_storage`, Version-Bump, Legacy-Default), config.yaml + Defaults in config.py (`agents.storage`)
-- [ ] P17.2 Regelengine `simulation/rules.py`: Unit-Erzeugung je Source beim erfolgreichen gather/hunt/fish im `_step_agent`; **bisherige Sofort-Sättigung (`hunger_bonus`) wird entfernt** (ersetzt durch das Inventar-Modell), Bewegungs-/Stamina-Kosten bleiben unverändert; Verb-Handling `eat`/`deposit`/`give` inkl. Radius-/Höhlen-Checks, Cap und gedrosselten Story-Einträgen; neue Deltas in STAMINA_DELTA/HUNGER_DELTA (eat = Sättigungsgewinn, keine Ausdauer-Kosten)
-- [ ] P17.3 `llm/fallback.py`: deterministische Prioritäten (Offline-Modus muss mit der neuen Nahrung ebenfalls überleben) – in Höhle + volles Inventar ⇒ deposit; Hunger < 100 und (inv > 0 oder (in Höhle & store > 0)) ⇒ eat; sehr hungriger Nachbar im Radius (Hunger < 25) + eigenes inv ≥ Cap/2 ⇒ give; sonst Nachschub: bestehende Suchlogik für Beeren/Fischen/Jagen wird wiederverwendet, der Trigger wechselt aber von Hunger-Schwelle auf Inventarfüllstand (Nachschub solange inv < cap), Priorität Beeren → Fischen → Jagen wie bisher dokumentiert; betroffene Fallback-Tests anpassen
-- [ ] P17.4 `llm/client.py`: ACTIONS um `eat`/`deposit`/`give` erweitern, SYSTEM_PROMPT beschreibt Storage-/Inventarregeln, decide_action-Kontextzeile erhält "Inventory X/cap, cave store Z, inside cave: yes/no"; optional `prompts.adapt_prompt`-Extra "Cave store N" nur bei Cavemännern in der Höhle (100-Zeichen-Cap beachten)
-- [ ] P17.5 `gui/hud.py`: Weltinfo-Block erhält neue Zeile "Cave food: N"; Agenten-Zeilen bekommen "(food n)" an die Namenszeile angehängt – **keine Geometrieänderung**, Phase-15-Layout bleibt stabil, nur String-Tests
-- [ ] P17.6 Headless-Observierbarkeit `simulation/game_loop.py`: periodische Snapshot-Zeilen um Höhlenspeicher + gesamt Inventar erweitern; CLI/`--debug-llm` unverändert
-- [ ] P17.7 Tests & Verifikation: neue Unit-Tests (Yields pro Gefahrenstufe, Cap-/Überlauf mit und ohne Höhle, deposit-Höhlen-Gate, eat aus Inventar vs. gemeinsamem Store außerhalb der Höhle, give-Zielwahl/Cap/no-op inkl. Story-Einträge, Save-Roundtrip v2 inkl. Legacy-Default); komplette Suite grün via `nix run .#default -- -m unittest discover -s tests`; Headless-A/B-Läufe (gleicher Seed): Determinismus & Crashfreiheit **plus** Balance-Vergleich alt vs. neue Nahrungslogik (Hunger-/Sterbestatistik; bei deutlich mehr Verhungern `units_by_source`/`eat_restore_per_unit` nachjustieren – nur Config, kein Code); GUI-Smoke-Frame (SDL_VIDEODRIVER=dummy)
-- [ ] P17.8 Doku: STRUCTURE.md (agents/rules/config/Serialisierung + Phase-17-Zeile), README.md Feature-Liste, Status in diesem Plan aktualisieren; Commit erst nach Nutzer-Bestätigung
+- [ ] P17.0 Finalize the open design decisions with the user (see 17c)
+- [ ] P17.1 State & config: `agents/agent.py` (`inventory_units` incl. to_dict/from_dict), `world/generation.py` (`cave_storage`, version bump, legacy default), config.yaml + defaults in config.py (`agents.storage`)
+- [ ] P17.2 Rule engine `simulation/rules.py`: unit generation per source on successful gather/hunt/fish in `_step_agent`; **the previous immediate satiety (`hunger_bonus`) is removed** (replaced by the inventory model), movement/stamina costs remain unchanged; verb handling `eat`/`deposit`/`give` incl. radius/cave checks, cap and throttled story entries; new deltas in STAMINA_DELTA/HUNGER_DELTA (eat = satiety gain, no stamina cost)
+- [ ] P17.3 `llm/fallback.py`: deterministic priorities (offline mode must survive the new food too) – in cave + full inventory ⇒ deposit; hunger < 100 and (inv > 0 or (in cave & store > 0)) ⇒ eat; very hungry neighbor in radius (hunger < 25) + own inv ≥ cap/2 ⇒ give; otherwise resupply: the existing search logic for berries/fishing/hunting is reused, but the trigger changes from the hunger threshold to the inventory fill level (resupply while inv < cap), priority berries → fishing → hunting as previously documented; adapt the affected fallback tests
+- [ ] P17.4 `llm/client.py`: extend ACTIONS by `eat`/`deposit`/`give`, SYSTEM_PROMPT describes the storage/inventory rules, the decide_action context line gets "Inventory X/cap, cave store Z, inside cave: yes/no"; optional `prompts.adapt_prompt` extra "Cave store N" only for cavemen in the cave (mind the 100-char cap)
+- [ ] P17.5 `gui/hud.py`: the world info block gets a new line "Cave food: N"; agent lines get "(food n)" appended to the name line – **no geometry change**, the Phase-15 layout remains stable, string tests only
+- [ ] P17.6 Headless observability `simulation/game_loop.py`: extend the periodic snapshot lines by cave storage + total inventory; CLI/`--debug-llm` unchanged
+- [ ] P17.7 Tests & verification: new unit tests (yields per danger level, cap/overflow with and without cave, deposit cave gate, eat from inventory vs. shared store outside the cave, give target selection/cap/no-op incl. story entries, save roundtrip v2 incl. legacy default); complete suite green via `nix run .#default -- -m unittest discover -s tests`; headless A/B runs (same seed): determinism & crash-freedom **plus** balance comparison old vs. new food logic (hunger/death statistics; if noticeably more starving, readjust `units_by_source`/`eat_restore_per_unit` – config only, no code); GUI smoke frame (SDL_VIDEODRIVER=dummy)
+- [ ] P17.8 Docs: STRUCTURE.md (agents/rules/config/serialization + Phase-17 line), README.md feature list, status in this plan updated; commit only after user confirmation
 
-### 17c. Designentscheidungen (Punkt 1 entschieden; Punkte 2–3 offen mit oben genanntem Default)
-1. **Verwertungsmodell – entschieden am 15.10.2026: Voll-Inventar-Modell** (Nahrung geht erst in das persönliche Inventar, Sättigung nur durch explizites `eat`; die bisherige Sofort-Sättigung wird ersetzt; Details Design-Abschnitt 17a).
-2. **Yield pro Tierart** (z.B. Wolf 2 / Bär 4 / Mammut 6) statt generischem `hunt: 3`? Default: generisch; optional als Tabelle in config.yaml.
-3. **Fallback-`give`:** Schwellen wie oben (Nachbar-Hunger < 25, eigenes Inventar ≥ Cap/2)?
+### 17c. Design decisions (point 1 decided; points 2–3 open with the defaults named above)
+1. **Utilization model – decided on 15.10.2026: full inventory model** (food goes first into the personal inventory, satiety only through explicit `eat`; the previous immediate satiety is replaced; details design section 17a).
+2. **Yield per species** (e.g. wolf 2 / bear 4 / mammoth 6) instead of the generic `hunt: 3`? Default: generic; optionally as a table in config.yaml.
+3. **Fallback `give`:** thresholds as above (neighbor hunger < 25, own inventory ≥ cap/2)?
 
-Optionale Erweiterungen (bewusst NICHT in dieser Phase): Konversations-Hints zum Höhlenspeicher, Speicher-Anzeige im Pause-Menü, pro-Tier-Yield-Tabelle.
+Optional extensions (deliberately NOT in this phase): conversation hints about the cave storage, storage display in the pause menu, per-species yield table.
