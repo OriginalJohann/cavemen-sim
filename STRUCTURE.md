@@ -22,7 +22,6 @@ cavemen/
 ├── config.yaml            # Runtime config; every key has a default in application/config.py
 ├── flake.nix              # Nix flake: Python+SDL environment (dev/test)
 ├── shell.nix              # Nix dev shell (non-flake fallback)
-├── vscode_shell.nix       # VSCode dev shell
 ├── install.sh             # checks → sets up → starts (robust, non-interactive)
 ├── plans/                 # Plan files, one per task (snake_case + timestamp, AGENTS rule)
 ├── tests/                 # Test suite: python -m unittest discover -s tests
