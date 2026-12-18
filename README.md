@@ -38,69 +38,12 @@ reproduce, or rest.
 - `pygame` **and** `pyyaml` (alternatively pygame-ce – drop-in compatible)
 - NixOS: `flake.nix` / `shell.nix` provide the complete environment without manual installation
 
-## Starting
-
-### Quick start (recommended, also on NixOS)
-
-```bash
-./install.sh            # checks Python+deps, creates .venv/ if needed, and starts the GUI
-```
-
-The script forwards additional arguments directly to the app, e.g.:
-
-```bash
-./install.sh --headless 300     # no GUI: 300 ticks, JSON snapshots on stdout
-```
-
-### Manually (without Nix)
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install pygame pyyaml
-python -m application            # run from the repo root; config.yaml is read from there
-```
-
-### NixOS
-
-```bash
-nix shell .                     # interactive environment shell
-nix run .#cavemen               # start the simulation directly (GUI default)
-nix run .#cavemen -- --headless 300   # pass CLI args to the app ("--" separator required!)
-```
-
-Run both commands from the **repo root** – `config.yaml` and the sim package are loaded from there.
-
-## Command-line options (`python -m application`)
-
-| Option | Meaning |
-|---|---|
-| `--config PATH` | Path to the config (default: `config.yaml` in the working directory) |
-| `--headless TICKS` | Runs N ticks without GUI and exits; prints JSON reports per phase (ideal for tests/demos) |
-| `--no-llm` | Disable the LLM endpoint completely (fallback logic only) |
-| `--debug-llm` | Prints the raw LLM answer of every caveman per decision in the terminal (`[LLM-Debug] Name: answer -> action`) – useful for debugging prompts/timeouts |
-| `--seed N` | World seed for reproducible world generation (headless mode; additionally enterable on the setup screen in the GUI) |
-
-## Controls in the GUI
-
-| Key | Function |
-|---|---|
-| ENTER | Selection in the world menu / confirm setup, start the simulation |
-| ESC | Leave the menu respectively quit the app |
-| ESC | Pause menu in the simulation (paused): Resume / save world & main menu / edit prompts (modal two-stage prompt editor: name list -> input field per agent, scrollable) |
-| Main menu → "Edit settings" (ENTER = save) | Global settings menu: edit central `config.yaml` values in the GUI; ESC aborts. The in-place save preserves comments and line order. |
-| F5 | Manual world save to the current slot |
-| Mouse wheel / PAGEUP-PAGEDOWN | Vertical scrolling on the setup screen and in the modal prompt editor (name list & input field) |
-
-
 ## Configuration & further docs
 
 All thresholds (tribe size, berry/fish yield, animal aggro, LLM endpoint, weather weights …)
 are centralized in **`config.yaml`** in the repo root; most of them have a default in `application/config.py`.
 In-depth architecture docs: [`STRUCTURE.md`](STRUCTURE.md) · project rules: [`AGENTS.md`](AGENTS.md).
 
-## Tests
+Starting, CLI options, GUI controls and test instructions moved to the User Handbook:
+`HANDBOOK.html` in the repo root.
 
-```bash
-python -m unittest discover -s tests   # 63 tests: world, save/load, rules, berries, fishing, conversations/prompt editor, LLM client (/v1 fallback) incl. tick budget + --debug-llm, config editor & persistence, Phase-15 GUI fixes (sidebar vitals without overlap, setup scroll, two-stage prompt editor), pause menu, Phase-16 seeding (setup seed field, confirm parsing, reproducible simulation per seed, menu display)
-```

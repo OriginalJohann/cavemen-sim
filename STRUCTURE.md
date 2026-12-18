@@ -19,6 +19,7 @@ cavemen/
 ├── INSTRUCTIONS.md        # Product requirements (user-authored)
 ├── STRUCTURE.md           # This file
 ├── README.md              # Project overview + setup
+├── HANDBOOK.html          # User Handbook (starting, controls, tests)
 ├── config.yaml            # Runtime config; every key has a default in application/config.py
 ├── flake.nix              # Nix flake: Python+SDL environment (dev/test)
 ├── shell.nix              # Nix dev shell (non-flake fallback)
